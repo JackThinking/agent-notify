@@ -24,6 +24,10 @@ import {
   OpenCodeSessionPolicy,
   type OpenCodeSessionPolicyDecision,
 } from "./opencode-session-policy.js";
+import {
+  QoderSessionPolicy,
+  type QoderSessionPolicyDecision,
+} from "./qoder-session-policy.js";
 
 export interface CreateAppOptions {
   tokens: NamedToken[];
@@ -37,6 +41,10 @@ export interface CreateAppOptions {
   codexSessionPolicy?: CodexSessionPolicy;
   opencodeCompletionMinSeconds: number;
   opencodeSessionPolicy?: OpenCodeSessionPolicy;
+  qoderCompletionMinSeconds: number;
+  qoderSessionPolicy?: QoderSessionPolicy;
+  qoderworkCompletionMinSeconds: number;
+  qoderworkSessionPolicy?: QoderSessionPolicy;
   cooldownSeconds: number;
   cooldownPolicy?: CooldownPolicy;
 }
@@ -73,6 +81,18 @@ export function createApp(options: CreateAppOptions): Hono {
     options.opencodeSessionPolicy ??
     new OpenCodeSessionPolicy({
       completionMinSeconds: options.opencodeCompletionMinSeconds,
+    });
+  const qoderSessionPolicy =
+    options.qoderSessionPolicy ??
+    new QoderSessionPolicy({
+      agent: "qoder",
+      completionMinSeconds: options.qoderCompletionMinSeconds,
+    });
+  const qoderworkSessionPolicy =
+    options.qoderworkSessionPolicy ??
+    new QoderSessionPolicy({
+      agent: "qoderwork",
+      completionMinSeconds: options.qoderworkCompletionMinSeconds,
     });
   const cooldownPolicy =
     options.cooldownPolicy ??
@@ -146,6 +166,32 @@ export function createApp(options: CreateAppOptions): Hono {
     tokenName: string,
     incomingAgent: "opencode",
     decision: Exclude<OpenCodeSessionPolicyDecision, { action: "continue" }>,
+  ): Promise<void> {
+    trace("suppressed", {
+      receivedAt,
+      tokenName,
+      agent: incomingAgent,
+      sourceEvent: decision.sourceEvent,
+      sessionId: decision.sessionId,
+      reason: decision.reason,
+    });
+    await safeLog({
+      receivedAt,
+      status: "suppressed",
+      tokenName,
+      agent: incomingAgent,
+      kind: "state",
+      sessionId: decision.sessionId,
+      sourceEvent: decision.sourceEvent,
+      reason: decision.reason,
+    });
+  }
+
+  async function logSuppressedQoderEvent(
+    receivedAt: string,
+    tokenName: string,
+    incomingAgent: "qoder" | "qoderwork",
+    decision: Exclude<QoderSessionPolicyDecision, { action: "continue" }>,
   ): Promise<void> {
     trace("suppressed", {
       receivedAt,
@@ -286,12 +332,46 @@ export function createApp(options: CreateAppOptions): Hono {
       return c.json({ ok: true, notified: false });
     }
 
+    const qoderPolicyDecision = qoderSessionPolicy.apply(
+      incoming,
+      auth.tokenName!,
+    );
+
+    if (qoderPolicyDecision.action === "suppress") {
+      await logSuppressedQoderEvent(
+        receivedAt,
+        auth.tokenName!,
+        "qoder",
+        qoderPolicyDecision,
+      );
+      return c.json({ ok: true, notified: false });
+    }
+
+    const qoderworkPolicyDecision = qoderworkSessionPolicy.apply(
+      incoming,
+      auth.tokenName!,
+    );
+
+    if (qoderworkPolicyDecision.action === "suppress") {
+      await logSuppressedQoderEvent(
+        receivedAt,
+        auth.tokenName!,
+        "qoderwork",
+        qoderworkPolicyDecision,
+      );
+      return c.json({ ok: true, notified: false });
+    }
+
     const matchingDecision =
       incoming.agent === "claude-code"
         ? policyDecision
         : incoming.agent === "codex"
           ? codexPolicyDecision
-          : opencodePolicyDecision;
+          : incoming.agent === "opencode"
+            ? opencodePolicyDecision
+            : incoming.agent === "qoder"
+              ? qoderPolicyDecision
+              : qoderworkPolicyDecision;
 
     let formatted;
     try {

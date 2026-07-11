@@ -14,6 +14,12 @@ describe.each([
       adapter.shouldForwardEvent({ hook_event_name: "UserPromptSubmit" }),
     ).toBe(true);
     expect(adapter.shouldForwardEvent({ hook_event_name: "Stop" })).toBe(true);
+    expect(
+      adapter.shouldForwardEvent({
+        hook_event_name: "Stop",
+        stop_hook_active: true,
+      }),
+    ).toBe(false);
     expect(adapter.shouldForwardEvent({ hook_event_name: "PostToolUse" })).toBe(
       false,
     );

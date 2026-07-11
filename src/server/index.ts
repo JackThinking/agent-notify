@@ -19,6 +19,8 @@ const app = createApp({
   claudeCompletionMinSeconds: config.claudeCompletionMinSeconds,
   codexCompletionMinSeconds: config.codexCompletionMinSeconds,
   opencodeCompletionMinSeconds: config.opencodeCompletionMinSeconds,
+  qoderCompletionMinSeconds: config.qoderCompletionMinSeconds,
+  qoderworkCompletionMinSeconds: config.qoderworkCompletionMinSeconds,
   cooldownSeconds: config.cooldownSeconds,
 });
 

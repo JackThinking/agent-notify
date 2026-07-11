@@ -24,6 +24,8 @@ function appOptions(mockProvider = provider()) {
     claudeCompletionMinSeconds: 0,
     codexCompletionMinSeconds: 0,
     opencodeCompletionMinSeconds: 0,
+    qoderCompletionMinSeconds: 10,
+    qoderworkCompletionMinSeconds: 10,
     cooldownSeconds: 0,
   };
 }
