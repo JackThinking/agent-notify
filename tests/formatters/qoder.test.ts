@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { formatIncomingEvent } from "../../src/formatters/index.js";
+import { formatQoderEvent } from "../../src/formatters/qoder.js";
+
+describe.each([
+  { agent: "qoder" as const, group: "Qoder" },
+  { agent: "qoderwork" as const, group: "QoderWork" },
+])("$group formatter", ({ agent, group }) => {
+  it("formats Stop with the final assistant message", () => {
+    const formatted = formatQoderEvent({
+      agent,
+      raw: {
+        hook_event_name: "Stop",
+        session_id: `${agent}_session_1`,
+        cwd: "/Users/example/agent-notify",
+        last_assistant_message: `${group} finished the requested task.`,
+      },
+    });
+
+    expect(formatted).toMatchObject({
+      agent,
+      kind: "completed",
+      sourceEvent: "Stop",
+      sessionId: `${agent}_session_1`,
+      notification: {
+        title: "agent-notify Ready to review",
+        body: `${group} finished the requested task.`,
+        urgency: "time_sensitive",
+        group,
+      },
+    });
+  });
+
+  it("uses the localized completion fallback", () => {
+    const formatted = formatQoderEvent(
+      {
+        agent,
+        raw: {
+          hook_event_name: "Stop",
+          session_id: `${agent}_session_2`,
+        },
+      },
+      { language: "zh" },
+    );
+
+    expect(formatted.notification).toMatchObject({
+      title: "待审阅",
+      body: "看看结果或下一步",
+      group,
+    });
+  });
+
+  it("dispatches through the shared formatter entry point", () => {
+    const formatted = formatIncomingEvent({
+      agent,
+      raw: {
+        hook_event_name: "Stop",
+        session_id: `${agent}_session_3`,
+        last_assistant_message: "done",
+      },
+    });
+
+    expect(formatted.notification.group).toBe(group);
+  });
+});
+
+describe("Qoder-compatible formatter validation", () => {
+  it("rejects unsupported hook events", () => {
+    expect(() =>
+      formatQoderEvent({
+        agent: "qoder",
+        raw: {
+          hook_event_name: "PostToolUse",
+          session_id: "qoder_session_4",
+        },
+      }),
+    ).toThrow("Unsupported Qoder hook event: PostToolUse");
+  });
+
+  it("truncates multiline completion bodies", () => {
+    const formatted = formatQoderEvent({
+      agent: "qoderwork",
+      raw: {
+        hook_event_name: "Stop",
+        session_id: "qoderwork_session_5",
+        last_assistant_message:
+          "This is a very long completion message\nthat should be shortened before it reaches the Bark notification because the phone display is intentionally compact.",
+      },
+    });
+
+    expect(formatted.notification.body).not.toContain("\n");
+    expect(formatted.notification.body.length).toBeLessThanOrEqual(80);
+    expect(formatted.notification.body.endsWith("...")).toBe(true);
+  });
+});

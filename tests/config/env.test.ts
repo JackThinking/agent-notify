@@ -168,6 +168,40 @@ describe("config parsing", () => {
     ).toThrow();
   });
 
+  it("defaults Qoder and QoderWork completion thresholds to 10 seconds", () => {
+    const config = parseConfig({
+      AGENT_NOTIFY_TOKENS: "macbook:abc",
+      BARK_ENDPOINT: "https://api.day.app/key",
+    });
+
+    expect(config.qoderCompletionMinSeconds).toBe(10);
+    expect(config.qoderworkCompletionMinSeconds).toBe(10);
+  });
+
+  it("parses Qoder and QoderWork completion thresholds", () => {
+    const config = parseConfig({
+      AGENT_NOTIFY_TOKENS: "macbook:abc",
+      BARK_ENDPOINT: "https://api.day.app/key",
+      AGENT_NOTIFY_QODER_COMPLETION_MIN_SECONDS: "30",
+      AGENT_NOTIFY_QODERWORK_COMPLETION_MIN_SECONDS: "45",
+    });
+
+    expect(config.qoderCompletionMinSeconds).toBe(30);
+    expect(config.qoderworkCompletionMinSeconds).toBe(45);
+  });
+
+  it("documents and passes through Qoder completion thresholds", () => {
+    const envExample = readFileSync(".env.example", "utf8");
+    const compose = readFileSync("deploy/docker/docker-compose.yml", "utf8");
+
+    expect(envExample).toContain("AGENT_NOTIFY_QODER_COMPLETION_MIN_SECONDS=");
+    expect(envExample).toContain(
+      "AGENT_NOTIFY_QODERWORK_COMPLETION_MIN_SECONDS=",
+    );
+    expect(compose).toContain("AGENT_NOTIFY_QODER_COMPLETION_MIN_SECONDS");
+    expect(compose).toContain("AGENT_NOTIFY_QODERWORK_COMPLETION_MIN_SECONDS");
+  });
+
   it("documents OpenCode completion threshold in the env example", () => {
     const contents = readFileSync(".env.example", "utf8");
 

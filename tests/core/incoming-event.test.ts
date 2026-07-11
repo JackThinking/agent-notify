@@ -57,6 +57,23 @@ describe("IncomingAgentEvent schema", () => {
     expect(event.raw).toMatchObject({ hook_event_name: "PermissionRequest" });
   });
 
+  it.each(["qoder", "qoderwork"] as const)(
+    "accepts a %s raw hook envelope",
+    (agent) => {
+      const event = parseIncomingAgentEvent({
+        agent,
+        raw: {
+          hook_event_name: "Stop",
+          session_id: `${agent}_session_1`,
+          last_assistant_message: "done",
+        },
+      });
+
+      expect(event.agent).toBe(agent);
+      expect(event.raw).toMatchObject({ hook_event_name: "Stop" });
+    },
+  );
+
   it("rejects the old normalized AgentEvent contract", () => {
     expect(() =>
       parseIncomingAgentEvent({
