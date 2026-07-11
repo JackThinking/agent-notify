@@ -190,6 +190,23 @@ describe("config parsing", () => {
     expect(config.qoderworkCompletionMinSeconds).toBe(45);
   });
 
+  it("rejects negative Qoder and QoderWork completion thresholds", () => {
+    expect(() =>
+      parseConfig({
+        AGENT_NOTIFY_TOKENS: "macbook:abc",
+        BARK_ENDPOINT: "https://api.day.app/key",
+        AGENT_NOTIFY_QODER_COMPLETION_MIN_SECONDS: "-1",
+      }),
+    ).toThrow();
+    expect(() =>
+      parseConfig({
+        AGENT_NOTIFY_TOKENS: "macbook:abc",
+        BARK_ENDPOINT: "https://api.day.app/key",
+        AGENT_NOTIFY_QODERWORK_COMPLETION_MIN_SECONDS: "-1",
+      }),
+    ).toThrow();
+  });
+
   it("documents and passes through Qoder completion thresholds", () => {
     const envExample = readFileSync(".env.example", "utf8");
     const compose = readFileSync("deploy/docker/docker-compose.yml", "utf8");

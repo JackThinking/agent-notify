@@ -44,6 +44,8 @@ Before touching anything, ask the user two things. These are not sensitive, so t
    - OpenCode
    - Claude Code
    - Codex
+   - Qoder
+   - QoderWork
 
 2. **What device(s) will the user mainly receive notifications on?** (used to pick the Provider)
 
@@ -179,6 +181,8 @@ The default config directories are:
 | OpenCode | `~/.config/opencode/` |
 | Claude Code | `~/.claude/` |
 | Codex | `~/.codex/` |
+| Qoder | `~/.qoder/` |
+| QoderWork | `~/.qoderwork/` |
 
 A missing config directory does not prove the agent can never be used, but it does mean the agent is not ready for hook installation in the normal path. If a selected agent does not appear to be installed or initialized, stop and ask the user whether they want to install/open that agent first, or skip it for now and continue AgentNotify setup only for the agents that are ready. Do **not** copy plugin/hook files for an agent whose config location is not available.
 
@@ -189,6 +193,8 @@ Before copying files for a selected agent, check whether AgentNotify files or ho
 | OpenCode | OpenCode plugin file `plugins/agent-notify.ts` under the OpenCode dir, and `agent-notify.json` under the OpenCode dir |
 | Claude Code | `claude-code.json` and `claude-code-agent-notify.mjs` under the agent-notify config dir, and AgentNotify hook commands in Claude Code settings |
 | Codex | `codex.json` and `codex-agent-notify.mjs` under the agent-notify config dir, and AgentNotify hook commands in Codex hooks |
+| Qoder | `qoder.json` and `qoder-agent-notify.mjs` under the agent-notify config dir, and AgentNotify hook commands in Qoder settings |
+| QoderWork | `qoderwork.json` and `qoderwork-agent-notify.mjs` under the agent-notify config dir, and AgentNotify hook commands in QoderWork settings |
 
 Also check for the `agent-notify` skill for each selected agent:
 
@@ -197,6 +203,8 @@ Also check for the `agent-notify` skill for each selected agent:
 | OpenCode | `~/.config/opencode/skills/agent-notify/SKILL.md` |
 | Claude Code | `~/.claude/skills/agent-notify/SKILL.md` |
 | Codex | `~/.codex/skills/agent-notify/SKILL.md` |
+| Qoder | no AgentNotify skill; completion adapter only |
+| QoderWork | no AgentNotify skill; completion adapter only |
 
 Only check existence, whether hook commands reference the AgentNotify adapter, and whether the skill file already exists. Do **not** print, collect, or summarize token values from existing config files.
 
@@ -213,6 +221,8 @@ If any selected agent already has AgentNotify files, hook entries, or skill file
 | Claude Code settings | `~/.claude/settings.json` (managed by Claude Code) |
 | Codex skill | `~/.codex/skills/agent-notify/SKILL.md` |
 | Codex hooks | `~/.codex/hooks.json` |
+| Qoder settings | `~/.qoder/settings.json` |
+| QoderWork settings | `~/.qoderwork/settings.json` |
 
 > Keep the destination locations consistent with the paths used by the adapters.
 >
@@ -309,11 +319,33 @@ printf '%s\n' ~/.config/agent-notify/codex-agent-notify.mjs
 
 → Go to Step 3.
 
+### 2.4 Qoder
+
+```bash
+mkdir -p ~/.config/agent-notify
+cp examples/qoder/qoder.json ~/.config/agent-notify/qoder.json
+cp examples/qoder/qoder-agent-notify.mjs ~/.config/agent-notify/qoder-agent-notify.mjs
+chmod 600 ~/.config/agent-notify/qoder.json
+```
+
+Have the user edit only `token` in `qoder.json`; it must match the part after the colon in `AGENT_NOTIFY_TOKENS`. Keep `serverUrl` unchanged. Qoder has no AgentNotify skill in this release. → Go to Step 3.
+
+### 2.5 QoderWork
+
+```bash
+mkdir -p ~/.config/agent-notify
+cp examples/qoderwork/qoderwork.json ~/.config/agent-notify/qoderwork.json
+cp examples/qoderwork/qoderwork-agent-notify.mjs ~/.config/agent-notify/qoderwork-agent-notify.mjs
+chmod 600 ~/.config/agent-notify/qoderwork.json
+```
+
+Have the user edit only `token` in `qoderwork.json`; it must match the part after the colon in `AGENT_NOTIFY_TOKENS`. Keep `serverUrl` unchanged. QoderWork has no AgentNotify skill in this release. → Go to Step 3.
+
 ---
 
 ## Step 3 — Configure agent hooks
 
-OpenCode skips this step. Claude Code and Codex need hooks merged into their respective config files. Below, replace `/ABS/PATH/...` with the absolute path from Step 2's `printf` output, using the user's OS and JSON conventions.
+OpenCode skips this step. Claude Code, Codex, Qoder, and QoderWork need hooks merged into their respective config files. Below, replace `/ABS/PATH/...` with real absolute paths and preserve every existing hook entry.
 
 ### 3.1 Claude Code hooks
 
@@ -362,6 +394,42 @@ Merge the block below into the user-level `~/.codex/hooks.json`; if hooks alread
 
 **Important — remind the user:** on first install or whenever the command path changes, opening Codex will request authorization. They must choose review and trust this hook. Until trusted, Codex skips non-managed hooks — this is the most common "configured but not working" cause for Codex.
 
+### 3.3 Qoder hooks
+
+Merge one AgentNotify entry into each existing array in `~/.qoder/settings.json`; do not replace the existing arrays:
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "/ABS/PATH/node /ABS/PATH/.config/agent-notify/qoder-agent-notify.mjs", "timeout": 5 } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "/ABS/PATH/node /ABS/PATH/.config/agent-notify/qoder-agent-notify.mjs", "timeout": 5 } ] }
+    ]
+  }
+}
+```
+
+### 3.4 QoderWork hooks
+
+Merge one async AgentNotify entry into each existing array in `~/.qoderwork/settings.json`; use the shell-free `command + args` form:
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "/ABS/PATH/node", "args": ["/ABS/PATH/.config/agent-notify/qoderwork-agent-notify.mjs"], "name": "agent-notify-qoderwork", "timeout": 5, "async": true } ] }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "/ABS/PATH/node", "args": ["/ABS/PATH/.config/agent-notify/qoderwork-agent-notify.mjs"], "name": "agent-notify-qoderwork", "timeout": 5, "async": true } ] }
+    ]
+  }
+}
+```
+
+For both products, use `Stop` as the completion signal. Do not install `Notification(result)` as a second completion path. The adapters ignore `stop_hook_active=true` retries.
+
 ---
 
 ## Step 4 — Verify selected integrations
@@ -380,7 +448,15 @@ After restarting Claude Code, trigger an operation that needs permission or a qu
 
 Open Codex, confirm the hook is trusted if Codex asks, then trigger an operation that needs approval. For example, lower Codex's permissions and run a shell command that requires approval. A notification titled `Approve permission` / `需要批准` should arrive.
 
-### 4.4 When no notification arrives
+### 4.4 Qoder
+
+Run a Qoder task longer than the default 10-second threshold. Confirm the event log shows `UserPromptSubmit` as `state_recorded`, then `Stop` as `sent` with agent `qoder`.
+
+### 4.5 QoderWork
+
+Run a QoderWork task longer than the default 10-second threshold. Confirm the event log shows `UserPromptSubmit` as `state_recorded`, then `Stop` as `sent` with agent `qoderwork`.
+
+### 4.6 When no notification arrives
 
 Do not guess in the conversation. Refer to the human manual `docs/human-manual-en.md`, "Troubleshooting" section, which has a full per-agent troubleshooting checklist (including `debugLogPath` usage, manually testing the adapter with a payload, and reading `provider_failed` in `data/events.jsonl`). Just walk the checklist with the user.
 
@@ -390,7 +466,7 @@ Quick triage:
 - Server received the event but the phone got nothing → provider endpoint issue; check `provider_failed` in `data/events.jsonl`.
 - 401 → token mismatch: check that the agent config's `token` equals the part after the colon on the server.
 
-### 4.5 Send a test notification (optional)
+### 4.7 Send a test notification (optional)
 
 To confirm the provider link works, ask the user whether to send a test notification. If they agree, run:
 

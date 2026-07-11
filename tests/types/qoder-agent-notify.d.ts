@@ -7,7 +7,7 @@ interface QoderAdapterConfig {
 
 interface QoderAdapterModule {
   shouldForwardEvent(raw: unknown): boolean;
-  parseConfig(raw: Record<string, unknown>): QoderAdapterConfig;
+  parseConfig(raw: unknown): QoderAdapterConfig;
   sendEvent(
     serverUrl: string,
     token: string,

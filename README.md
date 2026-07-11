@@ -14,11 +14,11 @@ English / [中文](README-CN.md)
 </div>
 
 
-AgentNotify receives hook events from OpenCode, Claude Code, and Codex, formats short action-focused notifications on the server, logs safe event summaries, and pushes them to your phone or desktop via Bark or ntfy.
+AgentNotify receives hook events from OpenCode, Claude Code, Codex, Qoder, and QoderWork, formats short action-focused notifications on the server, logs safe event summaries, and pushes them to your phone or desktop via Bark or ntfy.
 
 ## What it does
 
-- Receives raw hook events from OpenCode, Claude Code, and Codex.
+- Receives raw hook events from OpenCode, Claude Code, Codex, Qoder, and QoderWork.
 - Formats short, action-focused notifications server-side (permission requests, prompts, errors, long-task completion).
 - Prefixes notification titles with the project name when the agent provides a working directory.
 - Keeps short tasks quiet and only pings when a session has run long enough to matter.
@@ -33,6 +33,8 @@ AgentNotify receives hook events from OpenCode, Claude Code, and Codex, formats 
 | OpenCode | plugin example | permission / question / session-error / idle-completion events |
 | Claude Code | command hook + adapter | `UserPromptSubmit`, selected `Notification`, `Stop`, `StopFailure` |
 | Codex | command hook + adapter | `UserPromptSubmit`, `Stop`, optional `PermissionRequest` |
+| Qoder | command hook + adapter | `UserPromptSubmit`, `Stop` |
+| QoderWork | command hook + adapter | `UserPromptSubmit`, `Stop` |
 
 The adapter is fail-safe: server errors never block the agent. Long-task completion is tracked in the AgentNotify server, so adapters stay stateless.
 

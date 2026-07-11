@@ -1,12 +1,12 @@
 # AgentNotify User Manual
 
-This manual is for anyone who wants phone or desktop notifications from OpenCode, Claude Code, or Codex. Follow the setup once, and your AI coding agent's key events get forwarded to AgentNotify, which pushes them to your device via Bark or ntfy.
+This manual is for anyone who wants phone or desktop notifications from OpenCode, Claude Code, Codex, Qoder, or QoderWork. Follow the setup once, and your AI coding agent's key events get forwarded to AgentNotify, which pushes them to your device via Bark or ntfy.
 
 ## What this project does
 
 AgentNotify is a local notification relay:
 
-1. OpenCode, Claude Code, or Codex hits an event that needs your attention — a permission request, a question to choose, a long task finishing, or a session error.
+1. OpenCode, Claude Code, Codex, Qoder, or QoderWork hits an event that needs your attention — a permission request, a question to choose, a long task finishing, or a session error.
 2. A local adapter forwards the event to the AgentNotify service on your machine.
 3. AgentNotify formats it into a short notification.
 4. AgentNotify calls the configured provider (Bark or ntfy) to push the notification to your phone or desktop.
@@ -34,9 +34,16 @@ Codex supports these hooks:
 - `PermissionRequest`: Codex permission notifications, off by default; pushed only when `notifyPermissionRequests` is `true` in the adapter config.
 - `Stop`: pushes a completion notification after the task exceeds the server completion threshold (default `120` seconds).
 
+Qoder and QoderWork support these hooks:
+
+- `UserPromptSubmit`: only records this turn's start time server-side; no phone notification.
+- `Stop`: pushes completion after the server threshold (default `10` seconds), using `last_assistant_message` as the notification body when available.
+
+Both products use `Stop` as the completion boundary and do not depend on `Notification(result)`. The adapters skip payloads with `stop_hook_active=true` to avoid duplicates when another Stop hook blocks completion and the host retries.
+
 ## Manual notification switch
 
-Each tool has its own AgentNotify switch. Turning notifications off in Codex does not turn them off in OpenCode or Claude Code.
+OpenCode, Claude Code, and Codex each have an independent AgentNotify switch. Turning notifications off in Codex does not turn them off in OpenCode or Claude Code. The Qoder and QoderWork completion adapters do not yet implement `/agent-notify` session mute commands.
 
 Commands:
 
@@ -77,7 +84,7 @@ The cooldown is scoped per `token + agent + session`, so parallel sessions and d
 
 ## Notification title project-name prefix
 
-Notification titles are automatically prefixed with the project name when AgentNotify can identify a working directory, for example `agent-notify Approve permission`. Claude Code and Codex use the `cwd` field from the hook payload. The OpenCode plugin adds the current project directory as `raw.cwd` before forwarding the event so the server can generate the same prefix. If no usable directory is available, the title stays unchanged. The project-name prefix in notification titles is pinned to the first cwd observed for a session; cwd changes mid-session (e.g. Claude Code entering a subdirectory while running a subtask) do not change the prefix.
+Notification titles are automatically prefixed with the project name when AgentNotify can identify a working directory, for example `agent-notify Approve permission`. Claude Code, Codex, Qoder, and QoderWork use the `cwd` field from the hook payload. The OpenCode plugin adds the current project directory as `raw.cwd` before forwarding the event so the server can generate the same prefix. If no usable directory is available, the title stays unchanged. The project-name prefix in notification titles is pinned to the first cwd observed for a session; cwd changes mid-session do not change the prefix.
 
 ## Notification providers: Bark and ntfy
 
@@ -124,7 +131,7 @@ Both providers are configured via `.env`, see Step 2. Only one `AGENT_NOTIFY_PRO
 
 - Node.js 20 or higher
 - pnpm
-- OpenCode / Claude Code / Codex (at least one)
+- OpenCode / Claude Code / Codex / Qoder / QoderWork (at least one)
 - One notification provider:
   - Bark: install Bark on iPhone and get the endpoint (e.g. `https://api.day.app/your-device-key`)
   - ntfy: subscribe to a private topic in a phone or desktop ntfy client and get the topic URL
@@ -156,6 +163,8 @@ AGENT_NOTIFY_LANGUAGE=en
 AGENT_NOTIFY_CLAUDE_COMPLETION_MIN_SECONDS=120
 AGENT_NOTIFY_CODEX_COMPLETION_MIN_SECONDS=120
 AGENT_NOTIFY_OPENCODE_COMPLETION_MIN_SECONDS=120
+AGENT_NOTIFY_QODER_COMPLETION_MIN_SECONDS=10
+AGENT_NOTIFY_QODERWORK_COMPLETION_MIN_SECONDS=10
 AGENT_NOTIFY_COOLDOWN_SECONDS=60
 BARK_ENDPOINT=https://api.day.app/example-device-key
 NTFY_ENDPOINT=
@@ -174,6 +183,8 @@ What you need to change:
 - `AGENT_NOTIFY_CLAUDE_COMPLETION_MIN_SECONDS`: Claude Code completion threshold in seconds, default `120`. After a task runs longer than this, a completion notification is pushed when it ends; set `0` to disable Claude Code completion notifications.
 - `AGENT_NOTIFY_CODEX_COMPLETION_MIN_SECONDS`: Codex completion threshold in seconds, default `120`. Same behavior as above; set `0` to disable Codex completion notifications.
 - `AGENT_NOTIFY_OPENCODE_COMPLETION_MIN_SECONDS`: OpenCode completion threshold in seconds, default `120`. Same behavior as above; set `0` to disable OpenCode completion notifications.
+- `AGENT_NOTIFY_QODER_COMPLETION_MIN_SECONDS`: Qoder completion threshold in seconds, default `10`; set `0` to disable Qoder completion notifications.
+- `AGENT_NOTIFY_QODERWORK_COMPLETION_MIN_SECONDS`: QoderWork completion threshold in seconds, default `10`; set `0` to disable QoderWork completion notifications.
 - `AGENT_NOTIFY_COOLDOWN_SECONDS`: interaction cooldown window in seconds, default `60`. The noise-reduction window for back-to-back permission/question notifications; set `0` to disable. See "Interaction cooldown (noise reduction)" above.
 
 Consider changing `dev-token-change-me` to a string only you know, e.g.:
@@ -182,7 +193,7 @@ Consider changing `dev-token-change-me` to a string only you know, e.g.:
 AGENT_NOTIFY_TOKENS=macbook:my-long-random-token
 ```
 
-When you configure the OpenCode / Claude Code / Codex plugins later, the `token` in each `json` config file must match this token — the part after the colon.
+When you configure an agent plugin or adapter later, the `token` in each `json` config file must match this token — the part after the colon.
 
 ## Step 3: Start AgentNotify
 
@@ -228,7 +239,7 @@ If configured correctly, your phone should receive a test notification.
 
 ## Step 5: Connect your AI coding agent
 
-Once all three agents are connected, the new files look roughly like this:
+Once the selected agents are connected, the new files look roughly like this:
 
 ```text
 ~/.config/
@@ -236,7 +247,11 @@ Once all three agents are connected, the new files look roughly like this:
 │   ├── claude-code.json               # Claude Code adapter config
 │   ├── claude-code-agent-notify.mjs   # Claude Code adapter file
 │   ├── codex.json                     # Codex adapter config
-│   └── codex-agent-notify.mjs         # Codex adapter file
+│   ├── codex-agent-notify.mjs         # Codex adapter file
+│   ├── qoder.json                     # Qoder adapter config
+│   ├── qoder-agent-notify.mjs         # Qoder adapter file
+│   ├── qoderwork.json                 # QoderWork adapter config
+│   └── qoderwork-agent-notify.mjs     # QoderWork adapter file
 └── opencode/                          # OpenCode directory
     ├── agent-notify.json              # OpenCode plugin config
     ├── skills/
@@ -256,6 +271,8 @@ Claude Code and Codex also get global skills:
 Claude Code hooks live in its settings file (user-level `~/.claude/settings.json` or project-level `.claude/settings.json`).
 
 Codex hooks live in `~/.codex/hooks.json`.
+
+Qoder and QoderWork hooks live in `~/.qoder/settings.json` and `~/.qoderwork/settings.json`, respectively.
 
 ## OpenCode setup
 
@@ -658,6 +675,101 @@ Run a task longer than `AGENT_NOTIFY_CODEX_COMPLETION_MIN_SECONDS`. A completion
 
 If you set `notifyPermissionRequests` to `true`, lower Codex's permissions and trigger an action that needs approval, e.g. have it run a shell command that needs approval. You should then get a notification titled `Approve permission` or `需要批准`.
 
+## Qoder and QoderWork setup
+
+Both products use Claude-style command hooks, but their config files and adapters stay separate so the server can isolate session state, thresholds, and notification groups.
+
+### 1. Install adapters and configs
+
+```bash
+mkdir -p ~/.config/agent-notify
+cp examples/qoder/qoder-agent-notify.mjs ~/.config/agent-notify/
+cp examples/qoder/qoder.json ~/.config/agent-notify/
+cp examples/qoderwork/qoderwork-agent-notify.mjs ~/.config/agent-notify/
+cp examples/qoderwork/qoderwork.json ~/.config/agent-notify/
+chmod 600 ~/.config/agent-notify/qoder.json ~/.config/agent-notify/qoderwork.json
+```
+
+Edit both JSON files and replace `token` with the value after the colon in `AGENT_NOTIFY_TOKENS`. Keep the token only in these `0600` files; never put it in hook commands or settings.
+
+### 2. Configure Qoder hooks
+
+Append one object to each of the `hooks.UserPromptSubmit` and `hooks.Stop` arrays in `~/.qoder/settings.json`. Preserve every existing audit, safety, or tracker hook in those arrays:
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/ABS/PATH/node /ABS/PATH/.config/agent-notify/qoder-agent-notify.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/ABS/PATH/node /ABS/PATH/.config/agent-notify/qoder-agent-notify.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Current Qoder builds usually reload settings. If new events do not reach AgentNotify, restart the Qoder session and try again.
+
+### 3. Configure QoderWork hooks
+
+Append the matching objects to `~/.qoderwork/settings.json`. QoderWork supports the shell-free `command + args` form; notification hooks use `async: true` so task shutdown is not blocked:
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/ABS/PATH/node",
+            "args": ["/ABS/PATH/.config/agent-notify/qoderwork-agent-notify.mjs"],
+            "name": "agent-notify-qoderwork",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/ABS/PATH/node",
+            "args": ["/ABS/PATH/.config/agent-notify/qoderwork-agent-notify.mjs"],
+            "name": "agent-notify-qoderwork",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### 4. Verify completion notifications
+
+Keep AgentNotify running, then run one task longer than 10 seconds in each product. The log should show `UserPromptSubmit / state_recorded` followed by `Stop / sent / provider=bark|ntfy`, and the device should receive a completion notification grouped under `Qoder` or `QoderWork`. For a faster temporary check, lower the matching threshold to `5`, then restore it to `10`.
+
 ## Common commands
 
 Local development:
@@ -720,6 +832,8 @@ docker compose -f deploy/docker/docker-compose.yml up --build
 | `AGENT_NOTIFY_CLAUDE_COMPLETION_MIN_SECONDS` | no | `120` | Claude Code completion threshold, `0` disables |
 | `AGENT_NOTIFY_CODEX_COMPLETION_MIN_SECONDS` | no | `120` | Codex completion threshold, `0` disables |
 | `AGENT_NOTIFY_OPENCODE_COMPLETION_MIN_SECONDS` | no | `120` | OpenCode completion threshold, `0` disables |
+| `AGENT_NOTIFY_QODER_COMPLETION_MIN_SECONDS` | no | `10` | Qoder completion threshold, `0` disables |
+| `AGENT_NOTIFY_QODERWORK_COMPLETION_MIN_SECONDS` | no | `10` | QoderWork completion threshold, `0` disables |
 | `AGENT_NOTIFY_LOG_RAW` | no | `false` | whether to log raw payloads; turn on temporarily for debugging |
 
 These are fixed in `docker-compose.yml` and usually don't need changing:
@@ -850,11 +964,12 @@ The format is `name:token`; the colon is required.
 
 ### Long-task completion notification not received
 
-Completion notifications are on by default, threshold 120 seconds. When missing, check per agent:
+Completion notifications are on by default. OpenCode, Claude Code, and Codex default to 120 seconds; Qoder and QoderWork default to 10 seconds. When missing, check per agent:
 
 - **OpenCode**: the threshold is the server `AGENT_NOTIFY_OPENCODE_COMPLETION_MIN_SECONDS` (default `120`). The time from session `busy` to `idle` must reach the threshold to push. Short tasks not pushing is expected. To verify, temporarily set `AGENT_NOTIFY_OPENCODE_COMPLETION_MIN_SECONDS` to `5` in the server `.env` and run a task longer than 5 seconds. If a turn already errored (`session.error`), a later `idle` won't push a completion notification.
 - **Claude Code**: the threshold is the server `AGENT_NOTIFY_CLAUDE_COMPLETION_MIN_SECONDS` (default `120`). `UserPromptSubmit` must record the start time first for `Stop` to judge; if the `UserPromptSubmit` hook isn't configured or didn't fire, `Stop` has no start time and won't push a completion notification. Confirm all four hooks are configured. `StopFailure` clears the turn's state and sends a failure notification instead of a completion notification.
 - **Codex**: the threshold is the server `AGENT_NOTIFY_CODEX_COMPLETION_MIN_SECONDS` (default `120`). It also relies on `UserPromptSubmit` recording the start time; confirm all three hooks are configured and Codex `/hooks` is trusted.
+- **Qoder / QoderWork**: check `AGENT_NOTIFY_QODER_COMPLETION_MIN_SECONDS` and `AGENT_NOTIFY_QODERWORK_COMPLETION_MIN_SECONDS` (default `10`). Both require `UserPromptSubmit` and `Stop`, plus a readable adapter config. Do not rely on `Notification(result)`; completion is driven by `Stop`.
 
 Tip: temporarily set the threshold to `5` and run a task clearly longer than 5 seconds — much faster than waiting 120. Change it back to `120` afterwards.
 
@@ -955,4 +1070,4 @@ Don't include `macbook:`.
 - Don't commit `.env` — it contains tokens and endpoints.
 - Don't share your Bark endpoint / ntfy topic URL / `NTFY_TOKEN` with anyone. The Bark endpoint equals push permission; a public ntfy topic means anyone can push to your device.
 - Don't casually share `data/events.jsonl` or any adapter's `debugLogPath` logs — they may contain raw session info.
-- `AGENT_NOTIFY_LOG_RAW=true` may log raw OpenCode / Claude Code / Codex events; turn it off after debugging.
+- `AGENT_NOTIFY_LOG_RAW=true` may log raw OpenCode / Claude Code / Codex / Qoder / QoderWork events; turn it off after debugging.

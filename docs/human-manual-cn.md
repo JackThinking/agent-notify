@@ -1,12 +1,12 @@
 # AgentNotify 人类使用手册
 
-这份手册写给想给 OpenCode、Claude Code、Codex 接上手机或桌面通知的人。照着配置一遍，就能把关键事件转发到 AgentNotify，再由 Bark 或 ntfy 推到你的设备。
+这份手册写给想给 OpenCode、Claude Code、Codex、Qoder 或 QoderWork 接上手机或桌面通知的人。照着配置一遍，就能把关键事件转发到 AgentNotify，再由 Bark 或 ntfy 推到你的设备。
 
 ## 这个项目是做什么的
 
 AgentNotify 是一个本地通知中转站：
 
-1. OpenCode、Claude Code 或 Codex 运行到需要你处理的事件，例如请求命令权限、问题选择、长任务完成或会话报错。
+1. OpenCode、Claude Code、Codex、Qoder 或 QoderWork 运行到需要你处理的事件，例如请求命令权限、问题选择、长任务完成或会话报错。
 2. 本地 adapter 把事件发到本机的 AgentNotify 服务。
 3. AgentNotify 把事件格式化成简短通知。
 4. AgentNotify 调用配置的 provider（Bark 或 ntfy），把通知推到你的手机或桌面设备。
@@ -34,9 +34,16 @@ Codex 侧支持这些 hooks：
 - `PermissionRequest`：Codex 权限通知，默认不推送；在 adapter 配置里把 `notifyPermissionRequests` 设为 `true` 后才推送
 - `Stop`：长任务达到服务端完成阈值（默认 `120` 秒）后推送完成通知
 
+Qoder 与 QoderWork 侧支持这些 hooks：
+
+- `UserPromptSubmit`：只用于服务端记录本轮开始时间，不推送手机通知
+- `Stop`：任务达到服务端完成阈值（默认 `10` 秒）后推送完成通知，正文优先使用 `last_assistant_message`
+
+两者都以 `Stop` 作为完成边界，不依赖 `Notification(result)`。当 payload 中 `stop_hook_active=true` 时 adapter 会跳过该次事件，避免被 Stop hook 阻止后重试造成重复通知。
+
 ## 手动通知开关
 
-每个工具都有自己的 AgentNotify 开关。在 Codex 里关闭通知，不会影响 OpenCode 或 Claude Code。
+OpenCode、Claude Code 和 Codex 各有独立的 AgentNotify 开关。在 Codex 里关闭通知，不会影响 OpenCode 或 Claude Code。Qoder 与 QoderWork 当前只提供完成通知 adapter，暂未实现 `/agent-notify` 会话静音命令。
 
 命令：
 
@@ -77,7 +84,7 @@ malformed 或 unreadable 的状态文件会默认把通知保持在开启状态�
 
 ## 通知标题的项目名前缀
 
-通知标题会在能够识别项目目录时自动加项目名前缀，例如 `agent-notify 需要批准`。Claude Code 和 Codex 使用 hook payload 里的 `cwd`；OpenCode 的插件会把当前项目目录补为转发事件的 `raw.cwd`，用于生成该前缀。无法识别目录时，标题保持原样。通知标题里的项目名前缀按会话首次出现的 cwd 固定；会话过程中 cwd 变化（例如 Claude Code 执行子任务时进入子目录）不会改变前缀。
+通知标题会在能够识别项目目录时自动加项目名前缀，例如 `agent-notify 需要批准`。Claude Code、Codex、Qoder 和 QoderWork 使用 hook payload 里的 `cwd`；OpenCode 的插件会把当前项目目录补为转发事件的 `raw.cwd`，用于生成该前缀。无法识别目录时，标题保持原样。通知标题里的项目名前缀按会话首次出现的 cwd 固定；会话过程中 cwd 变化（例如 Claude Code 执行子任务时进入子目录）不会改变前缀。
 
 ## 通知方式：Bark 与 ntfy
 
@@ -124,7 +131,7 @@ Bark 只能推到苹果设备。如果你用 Android、Windows、Linux 或想在
 
 - Node.js 20 或更高版本
 - pnpm
-- OpenCode / Claude Code / Codex（至少一个）
+- OpenCode / Claude Code / Codex / Qoder / QoderWork（至少一个）
 - 通知 provider 二选一：
   - Bark：iPhone 上安装 Bark，拿到 endpoint（形如 `https://api.day.app/你的设备Key`）
   - ntfy：在手机或桌面 ntfy 客户端订阅一个专属自己的 topic，拿到 topic URL
@@ -156,6 +163,8 @@ AGENT_NOTIFY_LANGUAGE=en
 AGENT_NOTIFY_CLAUDE_COMPLETION_MIN_SECONDS=120
 AGENT_NOTIFY_CODEX_COMPLETION_MIN_SECONDS=120
 AGENT_NOTIFY_OPENCODE_COMPLETION_MIN_SECONDS=120
+AGENT_NOTIFY_QODER_COMPLETION_MIN_SECONDS=10
+AGENT_NOTIFY_QODERWORK_COMPLETION_MIN_SECONDS=10
 AGENT_NOTIFY_COOLDOWN_SECONDS=60
 BARK_ENDPOINT=https://api.day.app/example-device-key
 NTFY_ENDPOINT=
@@ -174,6 +183,8 @@ AGENT_NOTIFY_LOG_RAW=false
 - `AGENT_NOTIFY_CLAUDE_COMPLETION_MIN_SECONDS`：Claude Code 完成通知阈值，单位秒，默认 `120`。任务运行超过该秒数后，结束时推送完成通知；设为 `0` 关闭 Claude Code 完成通知。
 - `AGENT_NOTIFY_CODEX_COMPLETION_MIN_SECONDS`：Codex 完成通知阈值，单位秒，默认 `120`。任务运行超过该秒数后，结束时推送完成通知；设为 `0` 关闭 Codex 完成通知。
 - `AGENT_NOTIFY_OPENCODE_COMPLETION_MIN_SECONDS`：OpenCode 完成通知阈值，单位秒，默认 `120`。任务运行超过该秒数后，结束时推送完成通知；设为 `0` 关闭 OpenCode 完成通知。
+- `AGENT_NOTIFY_QODER_COMPLETION_MIN_SECONDS`：Qoder 完成通知阈值，单位秒，默认 `10`；设为 `0` 关闭 Qoder 完成通知。
+- `AGENT_NOTIFY_QODERWORK_COMPLETION_MIN_SECONDS`：QoderWork 完成通知阈值，单位秒，默认 `10`；设为 `0` 关闭 QoderWork 完成通知。
 - `AGENT_NOTIFY_COOLDOWN_SECONDS`：交互冷却窗口，单位秒，默认 `60`。连续权限/问答通知的冷却降噪窗口，设为 `0` 关闭。详见上文「交互冷却降噪」。
 
 建议把 `dev-token-change-me` 改成只有你知道的字符串。例如：
@@ -182,7 +193,7 @@ AGENT_NOTIFY_LOG_RAW=false
 AGENT_NOTIFY_TOKENS=macbook:my-long-random-token
 ```
 
-后面配置 OpenCode / Claude Code / Codex 插件时，各自 `json 配置文件` 里的 `token` 必须填同一个 token，也就是这里冒号后面的部分。
+后面配置各 agent 的插件或 adapter 时，各自 `json 配置文件` 里的 `token` 必须填同一个 token，也就是这里冒号后面的部分。
 
 ## 第三步：启动 AgentNotify
 
@@ -228,7 +239,7 @@ pnpm agent-notify test
 
 ## 第五步：接入你的 AI coding agent
 
-三个 agent 全部接入后，新增的文件大致如下：
+各 agent 接入后，新增的文件大致如下：
 
 ```text
 ~/.config/
@@ -236,7 +247,11 @@ pnpm agent-notify test
 │   ├── claude-code.json               # Claude Code adapter 配置
 │   ├── claude-code-agent-notify.mjs   # Claude Code adapter 文件
 │   ├── codex.json                     # Codex adapter 配置
-│   └── codex-agent-notify.mjs         # Codex adapter 文件
+│   ├── codex-agent-notify.mjs         # Codex adapter 文件
+│   ├── qoder.json                     # Qoder adapter 配置
+│   ├── qoder-agent-notify.mjs         # Qoder adapter 文件
+│   ├── qoderwork.json                 # QoderWork adapter 配置
+│   └── qoderwork-agent-notify.mjs     # QoderWork adapter 文件
 └── opencode/                          # OpenCode 目录
     ├── agent-notify.json              # OpenCode 插件配置
     ├── skills/
@@ -256,6 +271,8 @@ pnpm agent-notify test
 Claude Code 的 hooks 写在其配置文件中（用户级 `~/.claude/settings.json` 或项目级 `.claude/settings.json`）
 
 Codex 的 hooks 写在 `~/.codex/hooks.json`
+
+Qoder 与 QoderWork 的 hooks 分别写在 `~/.qoder/settings.json` 和 `~/.qoderwork/settings.json`。
 
 ## OpenCode 接入
 
@@ -660,6 +677,101 @@ pnpm dev
 
 如果你把 `notifyPermissionRequests` 设为 `true`，再调低 Codex 的权限并触发一次需要审批的操作，例如让它运行需要审批的 shell 命令。此时你应该收到标题为 `Approve permission` 或 `需要批准` 的通知。
 
+## Qoder 与 QoderWork 接入
+
+两者都使用 Claude 风格的 command hooks，但配置文件和 adapter 要分开，服务端才能分别记录会话、阈值和通知分组。
+
+### 1. 安装 adapter 与配置
+
+```bash
+mkdir -p ~/.config/agent-notify
+cp examples/qoder/qoder-agent-notify.mjs ~/.config/agent-notify/
+cp examples/qoder/qoder.json ~/.config/agent-notify/
+cp examples/qoderwork/qoderwork-agent-notify.mjs ~/.config/agent-notify/
+cp examples/qoderwork/qoderwork.json ~/.config/agent-notify/
+chmod 600 ~/.config/agent-notify/qoder.json ~/.config/agent-notify/qoderwork.json
+```
+
+编辑两个 JSON，把 `token` 换成 `.env` 里 `AGENT_NOTIFY_TOKENS` 冒号后面的值。token 只放在这两个 `0600` 文件里，不要写进 hook 命令或 settings。
+
+### 2. 配置 Qoder hooks
+
+把下面两个对象分别追加到 `~/.qoder/settings.json` 的 `hooks.UserPromptSubmit` 和 `hooks.Stop` 数组。保留数组里已有的审计、安全或 tracker hook：
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/ABS/PATH/node /ABS/PATH/.config/agent-notify/qoder-agent-notify.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/ABS/PATH/node /ABS/PATH/.config/agent-notify/qoder-agent-notify.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+当前 Qoder 通常会重新加载 settings；若新事件没有进入 AgentNotify，重启 Qoder 会话后再试。
+
+### 3. 配置 QoderWork hooks
+
+把下面两个对象分别追加到 `~/.qoderwork/settings.json` 的对应数组。QoderWork 支持不经过 shell 的 `command + args` 形式；通知 hook 使用 `async: true`，不阻塞任务收尾：
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/ABS/PATH/node",
+            "args": ["/ABS/PATH/.config/agent-notify/qoderwork-agent-notify.mjs"],
+            "name": "agent-notify-qoderwork",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/ABS/PATH/node",
+            "args": ["/ABS/PATH/.config/agent-notify/qoderwork-agent-notify.mjs"],
+            "name": "agent-notify-qoderwork",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### 4. 验证完成通知
+
+保持 AgentNotify 服务运行，分别让 Qoder 和 QoderWork 执行一个超过 10 秒的任务。日志应先出现 `UserPromptSubmit / state_recorded`，随后出现 `Stop / sent / provider=bark|ntfy`，设备收到分组为 `Qoder` 或 `QoderWork` 的完成通知。若只想临时加速验证，可把对应阈值调成 `5`；验证完改回 `10`。
+
 ## 常用命令
 
 本地开发：
@@ -722,6 +834,8 @@ docker compose -f deploy/docker/docker-compose.yml up --build
 | `AGENT_NOTIFY_CLAUDE_COMPLETION_MIN_SECONDS` | 否 | `120` | Claude Code 完成通知阈值，`0` 关闭 |
 | `AGENT_NOTIFY_CODEX_COMPLETION_MIN_SECONDS` | 否 | `120` | Codex 完成通知阈值，`0` 关闭 |
 | `AGENT_NOTIFY_OPENCODE_COMPLETION_MIN_SECONDS` | 否 | `120` | OpenCode 完成通知阈值，`0` 关闭 |
+| `AGENT_NOTIFY_QODER_COMPLETION_MIN_SECONDS` | 否 | `10` | Qoder 完成通知阈值，`0` 关闭 |
+| `AGENT_NOTIFY_QODERWORK_COMPLETION_MIN_SECONDS` | 否 | `10` | QoderWork 完成通知阈值，`0` 关闭 |
 | `AGENT_NOTIFY_LOG_RAW` | 否 | `false` | 是否记录原始 raw payload，排查时临时开启 |
 
 下面几项在 `docker-compose.yml` 里固定，一般不需要改：
@@ -852,11 +966,12 @@ AGENT_NOTIFY_TOKENS=macbook:my-long-random-token
 
 ### 长任务完成通知没收到
 
-完成通知默认开启，阈值 120 秒。没收到时按 agent 区分检查：
+完成通知默认开启；OpenCode、Claude Code、Codex 默认阈值为 120 秒，Qoder、QoderWork 默认阈值为 10 秒。没收到时按 agent 区分检查：
 
 - **OpenCode**：完成阈值在服务端 `AGENT_NOTIFY_OPENCODE_COMPLETION_MIN_SECONDS`（默认 `120`）。会话从 `busy` 到 `idle` 的耗时必须达到阈值才会推。短任务不推是正常的。验证时可临时把服务端 `.env` 的 `AGENT_NOTIFY_OPENCODE_COMPLETION_MIN_SECONDS` 设为 `5`，跑一个超过 5 秒的任务。同一轮如果先报错（`session.error`），后续 `idle` 不会再推完成通知。
 - **Claude Code**：阈值在服务端 `AGENT_NOTIFY_CLAUDE_COMPLETION_MIN_SECONDS`（默认 `120`）。必须 `UserPromptSubmit` 先记录本轮开始时间，`Stop` 时才判断；如果 `UserPromptSubmit` hook 没配或没触发，`Stop` 就没有起始时间，不会推完成通知。确认四个 hook 都配了。`StopFailure` 会清掉本轮状态并发失败通知，不再发完成通知。
 - **Codex**：阈值在服务端 `AGENT_NOTIFY_CODEX_COMPLETION_MIN_SECONDS`（默认 `120`）。同样依赖 `UserPromptSubmit` 记录开始时间，确认三个 hook 都配了且 Codex `/hooks` 已 trust。
+- **Qoder / QoderWork**：分别检查 `AGENT_NOTIFY_QODER_COMPLETION_MIN_SECONDS` 与 `AGENT_NOTIFY_QODERWORK_COMPLETION_MIN_SECONDS`（默认 `10`）。两者都必须同时配置 `UserPromptSubmit` 和 `Stop`，且 adapter config 必须可读。不要依赖 `Notification(result)`；当前完成路径以 `Stop` 为准。
 
 排查技巧：把阈值临时调到 `5`，跑一个明显超过 5 秒的任务，比等 120 秒快得多。验证完改回 `120`。
 
@@ -957,4 +1072,4 @@ OpenCode 插件配置应该是：
 - 不要提交 `.env`，里面含 token 和 endpoint。
 - 不要把 Bark endpoint / ntfy topic URL / `NTFY_TOKEN` 发给别人。Bark endpoint 等于推送权限，公开 ntfy topic 等于任何人都能往你设备发通知。
 - 不要随便分享 `data/events.jsonl` 和各 adapter 的 `debugLogPath` 日志，里面可能含原始会话信息。
-- `AGENT_NOTIFY_LOG_RAW=true` 可能记录 OpenCode / Claude Code / Codex 原始事件，排查完问题后建议关掉。
+- `AGENT_NOTIFY_LOG_RAW=true` 可能记录 OpenCode / Claude Code / Codex / Qoder / QoderWork 原始事件，排查完问题后建议关掉。

@@ -40,6 +40,45 @@ describe.each([
     });
   });
 
+  it("rejects malformed adapter config", () => {
+    expect(() => adapter.parseConfig(null)).toThrow(
+      "agent-notify config must be an object",
+    );
+    expect(() => adapter.parseConfig({})).toThrow(
+      "agent-notify config requires serverUrl",
+    );
+    expect(() =>
+      adapter.parseConfig({
+        serverUrl: "http://127.0.0.1:8787",
+        token: "secret",
+        timeoutMs: -1,
+      }),
+    ).toThrow("timeoutMs must be a non-negative number");
+    expect(() =>
+      adapter.parseConfig({
+        serverUrl: "http://127.0.0.1:8787",
+        token: "secret",
+        debugLogPath: "",
+      }),
+    ).toThrow("debugLogPath must be a non-empty string");
+  });
+
+  it("uses explicit timeout and debug log settings", () => {
+    expect(
+      adapter.parseConfig({
+        serverUrl: "http://127.0.0.1:8787",
+        token: "secret",
+        timeoutMs: 5_000,
+        debugLogPath: "/tmp/agent-notify-debug.jsonl",
+      }),
+    ).toEqual({
+      serverUrl: "http://127.0.0.1:8787",
+      token: "secret",
+      timeoutMs: 5_000,
+      debugLogPath: "/tmp/agent-notify-debug.jsonl",
+    });
+  });
+
   it("posts the product-specific event envelope", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
     const raw = {
@@ -83,5 +122,36 @@ describe.each([
         fetchMock,
       ),
     ).resolves.toBe(false);
+  });
+
+  it("fails open on network errors", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new Error("offline"));
+
+    await expect(
+      adapter.sendEvent(
+        "http://127.0.0.1:8787",
+        "secret",
+        2_000,
+        { hook_event_name: "Stop" },
+        fetchMock,
+      ),
+    ).resolves.toBe(false);
+  });
+
+  it("does not call the server for unsupported events", async () => {
+    const fetchMock = vi.fn();
+
+    await expect(
+      adapter.handleEvent(
+        {
+          serverUrl: "http://127.0.0.1:8787",
+          token: "secret",
+          timeoutMs: 2_000,
+        },
+        { hook_event_name: "PostToolUse" },
+        fetchMock,
+      ),
+    ).resolves.toEqual({ forwarded: false, sent: false });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -92,4 +92,44 @@ describe("Qoder-compatible formatter validation", () => {
     expect(formatted.notification.body.length).toBeLessThanOrEqual(80);
     expect(formatted.notification.body.endsWith("...")).toBe(true);
   });
+
+  it("uses the generic message field when the final assistant message is absent", () => {
+    const formatted = formatQoderEvent({
+      agent: "qoder",
+      raw: {
+        hook_event_name: "Stop",
+        session_id: "qoder_message_fallback",
+        message: "Qoder finished",
+      },
+    });
+
+    expect(formatted.notification.body).toBe("Qoder finished");
+  });
+
+  it("uses the English fallback body when no message is available", () => {
+    const formatted = formatQoderEvent({
+      agent: "qoderwork",
+      raw: {
+        hook_event_name: "Stop",
+        session_id: "qoderwork_english_fallback",
+      },
+    });
+
+    expect(formatted.notification.body).toBe("Review results or next steps");
+  });
+
+  it("rejects malformed payloads and non-Qoder agents", () => {
+    expect(() =>
+      formatQoderEvent({ agent: "qoder", raw: null }),
+    ).toThrow("Qoder raw payload must be an object");
+    expect(() =>
+      formatQoderEvent({ agent: "qoder", raw: {} }),
+    ).toThrow("Qoder raw payload is missing hook_event_name");
+    expect(() =>
+      formatQoderEvent({
+        agent: "codex",
+        raw: { hook_event_name: "Stop" },
+      }),
+    ).toThrow("Unsupported Qoder agent: codex");
+  });
 });
