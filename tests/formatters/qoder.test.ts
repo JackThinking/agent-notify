@@ -7,13 +7,13 @@ describe.each([
     agent: "qoder" as const,
     group: "Qoder",
     icon:
-      "https://cdn.jsdelivr.net/gh/LetTTGACO/agent-notify@main/assets/qoder.png",
+      "https://cdn.jsdelivr.net/gh/JackThinking/agent-notify@23cc972749920a7baeb086563c4283cabad53d0b/assets/qoder.png",
   },
   {
     agent: "qoderwork" as const,
     group: "QoderWork",
     icon:
-      "https://cdn.jsdelivr.net/gh/LetTTGACO/agent-notify@main/assets/qoderwork.png",
+      "https://cdn.jsdelivr.net/gh/JackThinking/agent-notify@23cc972749920a7baeb086563c4283cabad53d0b/assets/qoderwork.png",
   },
 ])("$group formatter", ({ agent, group, icon }) => {
   it("formats Stop with the final assistant message", () => {
