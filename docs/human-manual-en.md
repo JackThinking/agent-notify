@@ -100,6 +100,7 @@ After formatting an event, AgentNotify pushes it through a provider to your devi
 - You can also self-host Bark and use your own endpoint.
 - AgentNotify marks `time_sensitive` notifications with Bark's `timeSensitive` level so they bypass Focus mode, and includes subtitle, group, icon, and sound fields.
 - Claude Code, Codex, Qoder, and QoderWork use separate brand icons. Qoder uses the black-background green mark, while QoderWork uses the white-background green character, making the source easy to recognize on the lock screen and Apple Watch.
+- To avoid a public image host, set `AGENT_NOTIFY_PUBLIC_BASE_URL` to the Mac's LAN address (for example, `http://192.168.31.17:8787`). AgentNotify then serves `/assets/qoder.png` and `/assets/qoderwork.png` directly. The Mac must remain awake, the service must listen on `0.0.0.0`, and the iPhone must be on the same LAN.
 
 Bark only reaches Apple devices. If you use Android, Windows, Linux, or want desktop notifications, choose ntfy below.
 
@@ -160,6 +161,7 @@ Open `.env` and confirm at least these entries:
 ```bash
 AGENT_NOTIFY_HOST=0.0.0.0
 AGENT_NOTIFY_PORT=8787
+AGENT_NOTIFY_PUBLIC_BASE_URL=http://192.168.31.17:8787
 AGENT_NOTIFY_TOKENS=macbook:dev-token-change-me
 AGENT_NOTIFY_PROVIDER=bark
 AGENT_NOTIFY_LANGUAGE=en
@@ -179,6 +181,7 @@ AGENT_NOTIFY_LOG_RAW=false
 What you need to change:
 
 - `AGENT_NOTIFY_PROVIDER`: the notification provider, default `bark`; can also be `ntfy`.
+- `AGENT_NOTIFY_PUBLIC_BASE_URL`: optional. Set it to an AgentNotify URL reachable by the iPhone to serve Qoder and QoderWork icons locally without an image host; leave it empty to keep using the built-in public icon URLs. LAN mode also requires `AGENT_NOTIFY_HOST=0.0.0.0`.
 - `BARK_ENDPOINT`: your Bark endpoint when using Bark.
 - `NTFY_ENDPOINT`: the full topic URL when using ntfy, e.g. `https://ntfy.sh/agent_notify_long_random_text`
 - `NTFY_TOKEN`: optional Bearer token for a protected ntfy topic; leave empty for public topics.
@@ -828,6 +831,7 @@ docker compose -f deploy/docker/docker-compose.yml up --build
 | --- | --- | --- | --- |
 | `AGENT_NOTIFY_TOKENS` | ✅ | — | Server token, format `name:token`, comma-separated for multiple |
 | `AGENT_NOTIFY_PROVIDER` | no | `bark` | provider, `bark` or `ntfy` |
+| `AGENT_NOTIFY_PUBLIC_BASE_URL` | no | empty | AgentNotify base URL reachable by the iPhone; serves Qoder and QoderWork icons locally when set |
 | `BARK_ENDPOINT` | required for Bark | — | Bark endpoint, required when `bark` |
 | `NTFY_ENDPOINT` | required for ntfy | empty | ntfy topic URL, required when `ntfy` |
 | `NTFY_TOKEN` | no | empty | Bearer token for a protected ntfy topic |

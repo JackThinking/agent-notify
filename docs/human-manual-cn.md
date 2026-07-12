@@ -100,6 +100,7 @@ AgentNotify 把事件格式化后，通过 provider 推到你的设备。当前�
 - 也可以自建 Bark 服务，填自建 endpoint。
 - AgentNotify 会把 `time_sensitive` 的通知标记为 Bark 的 `timeSensitive` 级别，避免被专注模式静音；并带上副标题、分组、图标和声音字段。
 - Claude Code、Codex、Qoder 与 QoderWork 使用各自独立的品牌图标；Qoder 是黑底绿色标识，QoderWork 是白底绿色卡通标识，便于在锁屏和 Apple Watch 上快速区分任务来源。
+- 如果不想使用公网图床，可把 `AGENT_NOTIFY_PUBLIC_BASE_URL` 设为 Mac 的局域网地址（例如 `http://192.168.31.17:8787`）。AgentNotify 会从 `/assets/qoder.png` 与 `/assets/qoderwork.png` 直接提供图标；此方式要求 Mac 开机、服务监听 `0.0.0.0`，且 iPhone 与 Mac 在同一局域网。
 
 Bark 只能推到苹果设备。如果你用 Android、Windows、Linux 或想在桌面收通知，选下面的 ntfy。
 
@@ -160,6 +161,7 @@ cp .env.example .env
 ```bash
 AGENT_NOTIFY_HOST=0.0.0.0
 AGENT_NOTIFY_PORT=8787
+AGENT_NOTIFY_PUBLIC_BASE_URL=http://192.168.31.17:8787
 AGENT_NOTIFY_TOKENS=macbook:dev-token-change-me
 AGENT_NOTIFY_PROVIDER=bark
 AGENT_NOTIFY_LANGUAGE=en
@@ -179,6 +181,7 @@ AGENT_NOTIFY_LOG_RAW=false
 你需要改的是：
 
 - `AGENT_NOTIFY_PROVIDER`：通知 provider，默认 `bark`，也可以设为 `ntfy`。
+- `AGENT_NOTIFY_PUBLIC_BASE_URL`：可选。填写 iPhone 能访问的 AgentNotify 地址后，Qoder 与 QoderWork 图标由本机直接提供，无需图床；留空则继续使用内置的公网图标 URL。局域网模式需配合 `AGENT_NOTIFY_HOST=0.0.0.0`。
 - `BARK_ENDPOINT`：使用 Bark 时换成你的 Bark endpoint。
 - `NTFY_ENDPOINT`：使用 ntfy 时填写完整 topic URL，例如 `https://ntfy.sh/agent_notify_long_random_text`
 - `NTFY_TOKEN`：ntfy 受保护 topic 的可选 Bearer token；公开 topic 可留空。
@@ -830,6 +833,7 @@ docker compose -f deploy/docker/docker-compose.yml up --build
 | --- | --- | --- | --- |
 | `AGENT_NOTIFY_TOKENS` | ✅ | — | 服务端 token，格式 `名称:token`，多个用逗号分隔 |
 | `AGENT_NOTIFY_PROVIDER` | 否 | `bark` | provider，`bark` 或 `ntfy` |
+| `AGENT_NOTIFY_PUBLIC_BASE_URL` | 否 | 空 | iPhone 可访问的 AgentNotify 公共地址；配置后从本机提供 Qoder 与 QoderWork 图标 |
 | `BARK_ENDPOINT` | Bark 时必填 | — | Bark endpoint，`bark` 时必填 |
 | `NTFY_ENDPOINT` | ntfy 时必填 | 空 | ntfy topic URL，`ntfy` 时必填 |
 | `NTFY_TOKEN` | 否 | 空 | ntfy 受保护 topic 的 Bearer token |
