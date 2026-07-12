@@ -41,6 +41,7 @@ export interface NamedToken {
 interface BaseAppConfig {
   host: string;
   port: number;
+  publicBaseUrl?: string;
   tokens: NamedToken[];
   language: NotificationLanguage;
   logPath: string;
@@ -104,6 +105,9 @@ const envSchema = z
   .object({
     AGENT_NOTIFY_HOST: z.string().default("0.0.0.0"),
     AGENT_NOTIFY_PORT: z.coerce.number().int().positive().default(8787),
+    AGENT_NOTIFY_PUBLIC_BASE_URL: emptyStringToUndefined(
+      z.string().url().optional(),
+    ),
     AGENT_NOTIFY_TOKENS: z.string().min(1),
     AGENT_NOTIFY_PROVIDER: z.enum(["bark", "ntfy"]).default("bark"),
     AGENT_NOTIFY_LANGUAGE: z
@@ -164,6 +168,7 @@ export function parseConfig(env: NodeJS.ProcessEnv): AppConfig {
   const baseConfig = {
     host: parsed.AGENT_NOTIFY_HOST,
     port: parsed.AGENT_NOTIFY_PORT,
+    publicBaseUrl: parsed.AGENT_NOTIFY_PUBLIC_BASE_URL,
     tokens: parseTokenList(parsed.AGENT_NOTIFY_TOKENS),
     language: parsed.AGENT_NOTIFY_LANGUAGE,
     logPath: parsed.AGENT_NOTIFY_LOG_PATH,

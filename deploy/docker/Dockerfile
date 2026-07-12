@@ -16,5 +16,6 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --prod --frozen-lockfile
 COPY --from=build /app/dist ./dist
+COPY assets ./assets
 EXPOSE 8787
 CMD ["node", "dist/server/index.js"]

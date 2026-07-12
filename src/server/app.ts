@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import type { NamedToken } from "../config/env.js";
 import type { NotificationLanguage } from "../core/language.js";
 import { parseIncomingAgentEvent } from "../core/incoming-event.js";
@@ -35,6 +36,7 @@ export interface CreateAppOptions {
   logPath: string;
   logRaw: boolean;
   language: NotificationLanguage;
+  publicBaseUrl?: string;
   claudeCompletionMinSeconds: number;
   claudeCodeSessionPolicy?: ClaudeCodeSessionPolicy;
   codexCompletionMinSeconds: number;
@@ -97,6 +99,22 @@ export function createApp(options: CreateAppOptions): Hono {
   const cooldownPolicy =
     options.cooldownPolicy ??
     new CooldownPolicy({ cooldownSeconds: options.cooldownSeconds });
+
+  for (const filename of ["qoder.png", "qoderwork.png"] as const) {
+    app.get(`/assets/${filename}`, async (c) => {
+      try {
+        const contents = await readFile(
+          new URL(`../../assets/${filename}`, import.meta.url),
+        );
+        return c.body(new Uint8Array(contents), 200, {
+          "content-type": "image/png",
+          "cache-control": "public, max-age=86400",
+        });
+      } catch {
+        return c.notFound();
+      }
+    });
+  }
 
   async function safeLog(entry: Record<string, unknown>): Promise<void> {
     try {
@@ -377,6 +395,7 @@ export function createApp(options: CreateAppOptions): Hono {
     try {
       formatted = formatIncomingEvent(incoming, {
         language: options.language,
+        publicBaseUrl: options.publicBaseUrl,
         cwd:
           matchingDecision.action === "continue"
             ? matchingDecision.cwd

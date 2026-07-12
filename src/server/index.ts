@@ -16,6 +16,7 @@ const app = createApp({
   logPath: config.logPath,
   logRaw: config.logRaw,
   language: config.language,
+  publicBaseUrl: config.publicBaseUrl,
   claudeCompletionMinSeconds: config.claudeCompletionMinSeconds,
   codexCompletionMinSeconds: config.codexCompletionMinSeconds,
   opencodeCompletionMinSeconds: config.opencodeCompletionMinSeconds,

@@ -21,6 +21,7 @@ type QoderAgent = Extract<IncomingAgentEvent["agent"], "qoder" | "qoderwork">;
 export interface QoderFormatterOptions {
   language?: NotificationLanguage;
   cwd?: string;
+  publicBaseUrl?: string;
 }
 
 function isRecord(value: unknown): value is UnknownRecord {
@@ -57,7 +58,10 @@ function productName(agent: QoderAgent): "Qoder" | "QoderWork" {
   return agent === "qoder" ? "Qoder" : "QoderWork";
 }
 
-function productIcon(agent: QoderAgent): string {
+function productIcon(agent: QoderAgent, publicBaseUrl?: string): string {
+  if (publicBaseUrl) {
+    return `${publicBaseUrl.replace(/\/+$/g, "")}/assets/${agent}.png`;
+  }
   return agent === "qoder" ? QODER_ICON_URL : QODERWORK_ICON_URL;
 }
 
@@ -104,7 +108,7 @@ export function formatQoderEvent(
       ),
       urgency: "time_sensitive",
       group: productName(agent),
-      icon: productIcon(agent),
+      icon: productIcon(agent, options?.publicBaseUrl),
     },
   };
 }

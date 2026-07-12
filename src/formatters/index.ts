@@ -10,7 +10,7 @@ import { formatQoderEvent } from "./qoder.js";
 
 export function formatIncomingEvent(
   event: IncomingAgentEvent,
-  options?: FormatterOptions,
+  options?: FormatterOptions & { publicBaseUrl?: string },
 ): FormattedAgentEvent {
   if (event.agent === "claude-code") {
     return formatClaudeCodeEvent(event, options);
