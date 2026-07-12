@@ -12,6 +12,7 @@ No `*.plan.md` was supplied. The journeys and acceptance criteria were derived f
 2. As a QoderWork user, I want the same behavior with a distinct notification group so parallel products remain distinguishable.
 3. As an operator, I want existing audit and safety hooks preserved, notification failures to remain fail-open, and short turns filtered by independent thresholds.
 4. As a user receiving several agent notifications, I want Qoder and QoderWork to use distinct brand icons so I can identify the completed agent at a glance.
+5. As a user receiving a Qoder or QoderWork completion in Bark, I want the full project path visible without losing the completion summary.
 
 ## Task report
 
@@ -25,6 +26,8 @@ No `*.plan.md` was supplied. The journeys and acceptance criteria were derived f
 | Live deployment | Both installed adapters reached the real local server and Bark provider. A naturally triggered Qoder turn also reached the new hook without restarting Qoder. | Event log recorded `UserPromptSubmit/state_recorded` followed by `Stop/sent/provider=bark` for Qoder and QoderWork; Qoder also produced a separate host-originated successful pair. |
 | Icon RED | Qoder and QoderWork formatter and server-flow assertions required separate jsDelivr icon URLs and failed because provider payloads had no `icon`. | `pnpm exec vitest run tests/formatters/qoder.test.ts tests/server/qoder-app.test.ts` exposed 6 intended failures; checkpoint `15f4d70`. |
 | Icon GREEN | The shared Qoder formatter now maps each agent to its own 1024x1024 PNG asset and passes that URL through the provider payload. | The same targeted command passed 13/13 tests; the full 285-test suite, typecheck, and build also passed. |
+| Path RED | Formatter, server-flow, and Bark provider assertions required the pinned `cwd` in Bark's `subtitle`, but the field was absent. | `pnpm vitest run tests/formatters/qoder.test.ts tests/server/qoder-app.test.ts tests/providers/bark.test.ts` produced 5 intended failures; checkpoint `f28e215`. |
+| Path GREEN | Qoder and QoderWork completion payloads preserve the full pinned `cwd` as an optional subtitle, and Bark serializes it separately from the completion body. | The same targeted command passed 15/15 tests; the full 285-test suite, typecheck, build, and coverage gate also passed; checkpoint `ca3d0fb`. |
 
 ## Test specification
 
@@ -39,10 +42,12 @@ No `*.plan.md` was supplied. The journeys and acceptance criteria were derived f
 | 7 | Existing supported agents are not regressed. | `pnpm test` | Regression | PASS |
 | 8 | The deployed adapters and real Bark provider accept both product flows. | Local adapter execution plus `data/events.jsonl` safe summaries | End-to-end | PASS |
 | 9 | Qoder uses `assets/qoder.png` and QoderWork uses `assets/qoderwork.png`, with distinct jsDelivr URLs preserved through the server provider boundary. | `tests/formatters/qoder.test.ts`, `tests/server/qoder-app.test.ts` | Unit/integration | PASS |
+| 10 | Qoder and QoderWork expose the full pinned project path as Bark's subtitle while preserving the completion summary body; missing paths omit the subtitle. | `tests/formatters/qoder.test.ts`, `tests/server/qoder-app.test.ts`, `tests/providers/bark.test.ts` | Unit/integration | PASS |
 
 ## Coverage and known gaps
 
 - Coverage gate after icon support: PASS — statements 82.68%, branches 80.23%, functions 91.03%, lines 82.68%. The Qoder formatter reports 100% for statements, branches, functions, and lines.
+- Coverage gate after path subtitle support: PASS — statements 82.69%, branches 80.23%, functions 91.03%, lines 82.69%. The Qoder formatter remains at 100% for all four metrics.
 - Qoder and QoderWork currently support completion notifications only; `/agent-notify` session/timed/persistent mute commands are not implemented for these two adapters.
 - Permission notifications are intentionally out of scope. Only `UserPromptSubmit` and `Stop` are installed to avoid duplicate or noisy notifications.
 - The icon URLs use the public `main` branch through jsDelivr. Local code is complete, but a remote push is required before Bark or ntfy can fetch newly added assets from that URL.
@@ -53,4 +58,6 @@ No `*.plan.md` was supplied. The journeys and acceptance criteria were derived f
 - GREEN checkpoint: `7cf8450 feat: notify on Qoder task completion`
 - Icon RED checkpoint: `15f4d70 test: require distinct Qoder notification icons`
 - Icon GREEN checkpoint: `feat: add distinct Qoder notification icons`
+- Path RED checkpoint: `f28e215 test: require Qoder project path in Bark subtitle`
+- Path GREEN checkpoint: `ca3d0fb fix: show Qoder project path in Bark subtitle`
 - Existing uncommitted `src/formatters/claude-code.ts` and `.claude/` state were excluded from both checkpoints.
