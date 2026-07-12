@@ -13,7 +13,7 @@ No `*.plan.md` was supplied. The journeys and acceptance criteria were derived f
 3. As an operator, I want existing audit and safety hooks preserved, notification failures to remain fail-open, and short turns filtered by independent thresholds.
 4. As a user receiving several agent notifications, I want Qoder and QoderWork to use distinct brand icons so I can identify the completed agent at a glance.
 5. As a user receiving a Qoder or QoderWork completion in Bark, I want the full project path visible without losing the completion summary.
-6. As a user who accepts same-LAN availability, I want AgentNotify to serve the Qoder icons from my Mac so I do not need a third-party image host or a remote repository push.
+6. As a Bark user, I want Qoder icons to use client-reachable, immutable public HTTPS URLs like Claude Code and Codex so the iPhone can render them reliably.
 
 ## Task report
 
@@ -32,6 +32,10 @@ No `*.plan.md` was supplied. The journeys and acceptance criteria were derived f
 | Local icon RED | Formatter, server, and config assertions required configurable LAN icon URLs, two unauthenticated PNG routes, and Docker asset packaging before the implementation existed. | `pnpm vitest run tests/formatters/qoder.test.ts tests/server/qoder-app.test.ts tests/server/app.test.ts tests/config/env.test.ts` produced 9 intended failures; checkpoint `97c4765`. |
 | Local icon GREEN | `AGENT_NOTIFY_PUBLIC_BASE_URL` now overrides the Qoder icon base, and AgentNotify serves exactly the two bundled PNG assets with cache headers while retaining the public fallback. | The focused suite passed 86/86 tests with typecheck; checkpoint `20ad242`. The full 292-test suite, typecheck, build, and coverage gate also passed. |
 | Local icon deployment | The LaunchAgent was restarted with the LAN base URL and the built server exposed both exact images on loopback and `192.168.31.17:8787`. No Bark notification was sent during validation. | `/health` returned 200; both LAN downloads returned `image/png` with `Cache-Control: public, max-age=86400`; SHA-256 values matched `assets/qoder.png` and `assets/qoderwork.png`; listener was `*:8787`. |
+| Bark icon diagnosis | Bark accepted the completion pushes but the iPhone did not render the LAN-hosted icons. Claude Code and Codex used working public jsDelivr HTTPS URLs, while both Qoder URLs on the unpushed upstream `main` returned 404. | Live HTTP checks returned 200 for Claude Code/Codex, 404 for Qoder/QoderWork on upstream `main`, and 200 for both images at the immutable fork commit. Bark's official notification extension source confirms that the client downloads and caches the icon URL. |
+| HTTPS icon RED | Formatter and server-flow assertions required the two reachable, immutable fork-commit jsDelivr URLs instead of upstream `main`. | `pnpm vitest run tests/formatters/qoder.test.ts tests/server/qoder-app.test.ts` produced 6 intended failures; checkpoint `ca108d6`. |
+| HTTPS icon GREEN | Qoder and QoderWork now default to distinct jsDelivr HTTPS URLs pinned to commit `23cc972749920a7baeb086563c4283cabad53d0b`; the optional base override remains available for a client-reachable public HTTPS host. | The same targeted command passed 15/15 tests and typecheck passed; checkpoint `0949f08`. The full 292-test suite, typecheck, build, and coverage gate also passed. |
+| HTTPS icon deployment | The local base override was removed, the LaunchAgent was rebuilt and restarted, and real Qoder plus QoderWork completions were accepted by Bark with the immutable HTTPS icons and the pinned Alibaba project path. | Both CDN URLs returned `200 image/png`; `/health` returned 200; event IDs `evt_43e6c99c-5346-45fc-b0c8-cbb197d0f09a` and `evt_1b39e5d3-58c4-4a12-8ddd-1a9327210873` were logged as `sent / provider=bark / kind=completed`. Final icon rendering is verified visually on the receiving iPhone because the server cannot inspect the iOS notification UI. |
 
 ## Test specification
 
@@ -48,15 +52,17 @@ No `*.plan.md` was supplied. The journeys and acceptance criteria were derived f
 | 9 | Qoder uses `assets/qoder.png` and QoderWork uses `assets/qoderwork.png`, with distinct jsDelivr URLs preserved through the server provider boundary. | `tests/formatters/qoder.test.ts`, `tests/server/qoder-app.test.ts` | Unit/integration | PASS |
 | 10 | Qoder and QoderWork expose the full pinned project path as Bark's subtitle while preserving the completion summary body; missing paths omit the subtitle. | `tests/formatters/qoder.test.ts`, `tests/server/qoder-app.test.ts`, `tests/providers/bark.test.ts` | Unit/integration | PASS |
 | 11 | A configured public base URL replaces the Qoder icon URLs; exactly `/assets/qoder.png` and `/assets/qoderwork.png` serve the packaged PNG bytes without event auth, and Docker includes the assets. | `tests/formatters/qoder.test.ts`, `tests/server/qoder-app.test.ts`, `tests/server/app.test.ts`, `tests/config/env.test.ts` | Unit/config/integration | PASS |
+| 12 | With no override, Qoder and QoderWork use distinct, immutable, publicly reachable jsDelivr HTTPS URLs and preserve them through the server provider boundary. | `tests/formatters/qoder.test.ts`, `tests/server/qoder-app.test.ts`, plus live CDN HTTP checks | Unit/integration/runtime | PASS |
 
 ## Coverage and known gaps
 
 - Coverage gate after icon support: PASS — statements 82.68%, branches 80.23%, functions 91.03%, lines 82.68%. The Qoder formatter reports 100% for statements, branches, functions, and lines.
 - Coverage gate after path subtitle support: PASS — statements 82.69%, branches 80.23%, functions 91.03%, lines 82.69%. The Qoder formatter remains at 100% for all four metrics.
 - Coverage gate after local icon serving: PASS — statements 82.72%, branches 80.22%, functions 91.03%, lines 82.72%. The Qoder formatter remains at 100% for all four metrics.
+- Coverage gate after public HTTPS icon correction: PASS — statements 82.72%, branches 80.20%, functions 91.03%, lines 82.72%. The Qoder formatter remains at 100% for all four metrics.
 - Qoder and QoderWork currently support completion notifications only; `/agent-notify` session/timed/persistent mute commands are not implemented for these two adapters.
 - Permission notifications are intentionally out of scope. Only `UserPromptSubmit` and `Stop` are installed to avoid duplicate or noisy notifications.
-- The public jsDelivr URLs remain as a fallback. Configuring `AGENT_NOTIFY_PUBLIC_BASE_URL` avoids the remote dependency, but the Mac must remain awake and reachable from the iPhone; a DHCP address change requires updating the configured URL.
+- The local asset routes remain available for diagnostics and non-Bark clients, but Bark should use the default public HTTPS CDN URLs. A custom `AGENT_NOTIFY_PUBLIC_BASE_URL` must be directly reachable by the iPhone notification extension and should use trusted HTTPS.
 
 ## Merge evidence
 
@@ -68,4 +74,6 @@ No `*.plan.md` was supplied. The journeys and acceptance criteria were derived f
 - Path GREEN checkpoint: `ca3d0fb fix: show Qoder project path in Bark subtitle`
 - Local icon RED checkpoint: `97c4765 test: require locally served Qoder icons`
 - Local icon GREEN checkpoint: `20ad242 feat: serve Qoder icons from AgentNotify`
+- HTTPS icon RED checkpoint: `ca108d6 test: reproduce unreachable Qoder icon URLs`
+- HTTPS icon GREEN checkpoint: `0949f08 fix: use reachable HTTPS Qoder icons`
 - Existing uncommitted `src/formatters/claude-code.ts` and `.claude/` state were excluded from both checkpoints.
