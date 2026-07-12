@@ -96,6 +96,7 @@ export function formatQoderEvent(
     sessionId: getString(raw.session_id),
     notification: {
       title: prefixTitleWithProject(completedTitle(language), cwd),
+      subtitle: getString(cwd),
       body: truncate(
         getString(raw.last_assistant_message) ??
           getString(raw.message) ??

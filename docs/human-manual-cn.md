@@ -37,7 +37,7 @@ Codex 侧支持这些 hooks：
 Qoder 与 QoderWork 侧支持这些 hooks：
 
 - `UserPromptSubmit`：只用于服务端记录本轮开始时间，不推送手机通知
-- `Stop`：任务达到服务端完成阈值（默认 `10` 秒）后推送完成通知，正文优先使用 `last_assistant_message`
+- `Stop`：任务达到服务端完成阈值（默认 `10` 秒）后推送完成通知，正文优先使用 `last_assistant_message`；使用 Bark 时，副标题显示本会话固定的完整项目路径
 
 两者都以 `Stop` 作为完成边界，不依赖 `Notification(result)`。当 payload 中 `stop_hook_active=true` 时 adapter 会跳过该次事件，避免被 Stop hook 阻止后重试造成重复通知。
 
@@ -86,6 +86,8 @@ malformed 或 unreadable 的状态文件会默认把通知保持在开启状态�
 
 通知标题会在能够识别项目目录时自动加项目名前缀，例如 `agent-notify 需要批准`。Claude Code、Codex、Qoder 和 QoderWork 使用 hook payload 里的 `cwd`；OpenCode 的插件会把当前项目目录补为转发事件的 `raw.cwd`，用于生成该前缀。无法识别目录时，标题保持原样。通知标题里的项目名前缀按会话首次出现的 cwd 固定；会话过程中 cwd 变化（例如 Claude Code 执行子任务时进入子目录）不会改变前缀。
 
+Qoder 与 QoderWork 的 Bark 完成通知还会把这条固定的完整 `cwd` 放进副标题，例如 `/Users/example/project`。如果会话没有提供可用的 `cwd`，则省略副标题；正文仍保留任务完成摘要。
+
 ## 通知方式：Bark 与 ntfy
 
 AgentNotify 把事件格式化后，通过 provider 推到你的设备。当前支持两种 provider，用 `.env` 里的 `AGENT_NOTIFY_PROVIDER` 选择，默认 `bark`。
@@ -96,7 +98,7 @@ AgentNotify 把事件格式化后，通过 provider 推到你的设备。当前�
 
 - 官方服务 endpoint 形如 `https://api.day.app/你的设备Key`。
 - 也可以自建 Bark 服务，填自建 endpoint。
-- AgentNotify 会把 `time_sensitive` 的通知标记为 Bark 的 `timeSensitive` 级别，避免被专注模式静音；并带上分组、图标和声音字段。
+- AgentNotify 会把 `time_sensitive` 的通知标记为 Bark 的 `timeSensitive` 级别，避免被专注模式静音；并带上副标题、分组、图标和声音字段。
 - Claude Code、Codex、Qoder 与 QoderWork 使用各自独立的品牌图标；Qoder 是黑底绿色标识，QoderWork 是白底绿色卡通标识，便于在锁屏和 Apple Watch 上快速区分任务来源。
 
 Bark 只能推到苹果设备。如果你用 Android、Windows、Linux 或想在桌面收通知，选下面的 ntfy。

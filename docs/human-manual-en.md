@@ -37,7 +37,7 @@ Codex supports these hooks:
 Qoder and QoderWork support these hooks:
 
 - `UserPromptSubmit`: only records this turn's start time server-side; no phone notification.
-- `Stop`: pushes completion after the server threshold (default `10` seconds), using `last_assistant_message` as the notification body when available.
+- `Stop`: pushes completion after the server threshold (default `10` seconds), using `last_assistant_message` as the notification body when available; with Bark, the subtitle shows the full project path pinned for the session.
 
 Both products use `Stop` as the completion boundary and do not depend on `Notification(result)`. The adapters skip payloads with `stop_hook_active=true` to avoid duplicates when another Stop hook blocks completion and the host retries.
 
@@ -86,6 +86,8 @@ The cooldown is scoped per `token + agent + session`, so parallel sessions and d
 
 Notification titles are automatically prefixed with the project name when AgentNotify can identify a working directory, for example `agent-notify Approve permission`. Claude Code, Codex, Qoder, and QoderWork use the `cwd` field from the hook payload. The OpenCode plugin adds the current project directory as `raw.cwd` before forwarding the event so the server can generate the same prefix. If no usable directory is available, the title stays unchanged. The project-name prefix in notification titles is pinned to the first cwd observed for a session; cwd changes mid-session do not change the prefix.
 
+Qoder and QoderWork Bark completion notifications also put this pinned full `cwd` in the subtitle, for example `/Users/example/project`. The subtitle is omitted when the session has no usable `cwd`; the completion summary remains in the body.
+
 ## Notification providers: Bark and ntfy
 
 After formatting an event, AgentNotify pushes it through a provider to your device. Two providers are supported, selected via `AGENT_NOTIFY_PROVIDER` in `.env`; the default is `bark`.
@@ -96,7 +98,7 @@ After formatting an event, AgentNotify pushes it through a provider to your devi
 
 - The official endpoint looks like `https://api.day.app/your-device-key`.
 - You can also self-host Bark and use your own endpoint.
-- AgentNotify marks `time_sensitive` notifications with Bark's `timeSensitive` level so they bypass Focus mode, and includes group, icon, and sound fields.
+- AgentNotify marks `time_sensitive` notifications with Bark's `timeSensitive` level so they bypass Focus mode, and includes subtitle, group, icon, and sound fields.
 - Claude Code, Codex, Qoder, and QoderWork use separate brand icons. Qoder uses the black-background green mark, while QoderWork uses the white-background green character, making the source easy to recognize on the lock screen and Apple Watch.
 
 Bark only reaches Apple devices. If you use Android, Windows, Linux, or want desktop notifications, choose ntfy below.

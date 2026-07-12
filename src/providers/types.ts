@@ -1,5 +1,6 @@
 export interface NotificationPayload {
   title: string;
+  subtitle?: string;
   body: string;
   urgency: "normal" | "time_sensitive";
   group?: string;

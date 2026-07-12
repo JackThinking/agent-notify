@@ -17,6 +17,7 @@ export class BarkProvider implements NotificationProvider {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           title: input.title,
+          subtitle: input.subtitle,
           body: input.body,
           group: input.group,
           sound: input.sound,
