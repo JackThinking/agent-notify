@@ -10,6 +10,7 @@ describe("BarkProvider", () => {
 
     const result = await provider.send({
       title: "Title",
+      subtitle: "/Users/example/agent-notify",
       body: "Body",
       urgency: "normal",
       group: "AgentNotify",
@@ -27,6 +28,7 @@ describe("BarkProvider", () => {
     );
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body.title).toBe("Title");
+    expect(body.subtitle).toBe("/Users/example/agent-notify");
     expect(body.body).toBe("Body");
     expect(body.level).toBe("active");
     expect(body.group).toBe("AgentNotify");

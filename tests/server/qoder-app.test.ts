@@ -88,6 +88,7 @@ describe.each([
     expect(await stopResponse.json()).toMatchObject({ ok: true });
     expect(mockProvider.send).toHaveBeenCalledWith({
       title: "agent-notify Ready to review",
+      subtitle: "/Users/example/agent-notify",
       body: `${group} completed the task.`,
       urgency: "time_sensitive",
       group,

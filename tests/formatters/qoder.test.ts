@@ -34,6 +34,7 @@ describe.each([
       sessionId: `${agent}_session_1`,
       notification: {
         title: "agent-notify Ready to review",
+        subtitle: "/Users/example/agent-notify",
         body: `${group} finished the requested task.`,
         urgency: "time_sensitive",
         group,
@@ -60,6 +61,7 @@ describe.each([
       group,
       icon,
     });
+    expect(formatted.notification.subtitle).toBeUndefined();
   });
 
   it("dispatches through the shared formatter entry point", () => {
