@@ -11,9 +11,9 @@ import { prefixTitleWithProject } from "./project-title.js";
 
 const MAX_BODY_LENGTH = 80;
 const QODER_ICON_URL =
-  "https://cdn.jsdelivr.net/gh/LetTTGACO/agent-notify@main/assets/qoder.png";
+  "https://cdn.jsdelivr.net/gh/JackThinking/agent-notify@23cc972749920a7baeb086563c4283cabad53d0b/assets/qoder.png";
 const QODERWORK_ICON_URL =
-  "https://cdn.jsdelivr.net/gh/LetTTGACO/agent-notify@main/assets/qoderwork.png";
+  "https://cdn.jsdelivr.net/gh/JackThinking/agent-notify@23cc972749920a7baeb086563c4283cabad53d0b/assets/qoderwork.png";
 
 type UnknownRecord = Record<string, unknown>;
 type QoderAgent = Extract<IncomingAgentEvent["agent"], "qoder" | "qoderwork">;
