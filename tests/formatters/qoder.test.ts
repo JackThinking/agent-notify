@@ -3,9 +3,19 @@ import { formatIncomingEvent } from "../../src/formatters/index.js";
 import { formatQoderEvent } from "../../src/formatters/qoder.js";
 
 describe.each([
-  { agent: "qoder" as const, group: "Qoder" },
-  { agent: "qoderwork" as const, group: "QoderWork" },
-])("$group formatter", ({ agent, group }) => {
+  {
+    agent: "qoder" as const,
+    group: "Qoder",
+    icon:
+      "https://cdn.jsdelivr.net/gh/LetTTGACO/agent-notify@main/assets/qoder.png",
+  },
+  {
+    agent: "qoderwork" as const,
+    group: "QoderWork",
+    icon:
+      "https://cdn.jsdelivr.net/gh/LetTTGACO/agent-notify@main/assets/qoderwork.png",
+  },
+])("$group formatter", ({ agent, group, icon }) => {
   it("formats Stop with the final assistant message", () => {
     const formatted = formatQoderEvent({
       agent,
@@ -27,6 +37,7 @@ describe.each([
         body: `${group} finished the requested task.`,
         urgency: "time_sensitive",
         group,
+        icon,
       },
     });
   });
@@ -47,6 +58,7 @@ describe.each([
       title: "待审阅",
       body: "看看结果或下一步",
       group,
+      icon,
     });
   });
 

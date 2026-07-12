@@ -11,9 +11,19 @@ function provider(): NotificationProvider {
 }
 
 describe.each([
-  { agent: "qoder" as const, group: "Qoder" },
-  { agent: "qoderwork" as const, group: "QoderWork" },
-])("$group server flow", ({ agent, group }) => {
+  {
+    agent: "qoder" as const,
+    group: "Qoder",
+    icon:
+      "https://cdn.jsdelivr.net/gh/LetTTGACO/agent-notify@main/assets/qoder.png",
+  },
+  {
+    agent: "qoderwork" as const,
+    group: "QoderWork",
+    icon:
+      "https://cdn.jsdelivr.net/gh/LetTTGACO/agent-notify@main/assets/qoderwork.png",
+  },
+])("$group server flow", ({ agent, group, icon }) => {
   it("records the prompt and sends the completed Stop notification", async () => {
     let nowMs = 1_000;
     const mockProvider = provider();
@@ -81,6 +91,7 @@ describe.each([
       body: `${group} completed the task.`,
       urgency: "time_sensitive",
       group,
+      icon,
     });
   });
 });
