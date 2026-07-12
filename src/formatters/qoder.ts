@@ -10,6 +10,10 @@ import {
 import { prefixTitleWithProject } from "./project-title.js";
 
 const MAX_BODY_LENGTH = 80;
+const QODER_ICON_URL =
+  "https://cdn.jsdelivr.net/gh/LetTTGACO/agent-notify@main/assets/qoder.png";
+const QODERWORK_ICON_URL =
+  "https://cdn.jsdelivr.net/gh/LetTTGACO/agent-notify@main/assets/qoderwork.png";
 
 type UnknownRecord = Record<string, unknown>;
 type QoderAgent = Extract<IncomingAgentEvent["agent"], "qoder" | "qoderwork">;
@@ -51,6 +55,10 @@ function requireQoderAgent(agent: IncomingAgentEvent["agent"]): QoderAgent {
 
 function productName(agent: QoderAgent): "Qoder" | "QoderWork" {
   return agent === "qoder" ? "Qoder" : "QoderWork";
+}
+
+function productIcon(agent: QoderAgent): string {
+  return agent === "qoder" ? QODER_ICON_URL : QODERWORK_ICON_URL;
 }
 
 function completedTitle(language: NotificationLanguage): string {
@@ -95,6 +103,7 @@ export function formatQoderEvent(
       ),
       urgency: "time_sensitive",
       group: productName(agent),
+      icon: productIcon(agent),
     },
   };
 }

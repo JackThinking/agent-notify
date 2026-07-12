@@ -20,6 +20,7 @@ AgentNotify 接收 OpenCode、Claude Code、Codex、Qoder 和 QoderWork 的 hook
 
 - 接收 OpenCode、Claude Code、Codex、Qoder 和 QoderWork 的原始 hook 事件。
 - 在服务端格式化简短、行动导向的通知（权限请求、提问、错误、长任务完成）。
+- 使用独立通知分组和品牌图标，让你一眼识别是哪一个 Agent。
 - 让短任务保持安静，只在会话运行时间足够长时提醒你。
 - 用会话级冷却压住高频「通知-处理-继续」循环，减少权限/问题提醒刷屏。
 - 提供按工具独立的 `/agent-notify` 开关，支持当前会话、定时和持久静音。

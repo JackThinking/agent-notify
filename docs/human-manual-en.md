@@ -97,6 +97,7 @@ After formatting an event, AgentNotify pushes it through a provider to your devi
 - The official endpoint looks like `https://api.day.app/your-device-key`.
 - You can also self-host Bark and use your own endpoint.
 - AgentNotify marks `time_sensitive` notifications with Bark's `timeSensitive` level so they bypass Focus mode, and includes group, icon, and sound fields.
+- Claude Code, Codex, Qoder, and QoderWork use separate brand icons. Qoder uses the black-background green mark, while QoderWork uses the white-background green character, making the source easy to recognize on the lock screen and Apple Watch.
 
 Bark only reaches Apple devices. If you use Android, Windows, Linux, or want desktop notifications, choose ntfy below.
 

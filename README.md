@@ -20,6 +20,7 @@ AgentNotify receives hook events from OpenCode, Claude Code, Codex, Qoder, and Q
 
 - Receives raw hook events from OpenCode, Claude Code, Codex, Qoder, and QoderWork.
 - Formats short, action-focused notifications server-side (permission requests, prompts, errors, long-task completion).
+- Uses distinct notification groups and brand icons so each agent is recognizable at a glance.
 - Prefixes notification titles with the project name when the agent provides a working directory.
 - Keeps short tasks quiet and only pings when a session has run long enough to matter.
 - Tames rapid notify-handle-continue loops with a session-scoped cooldown for permission/question alerts.
