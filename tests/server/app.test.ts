@@ -71,6 +71,24 @@ describe("server app", () => {
     expect(res.status).toBe(401);
   });
 
+  it.each(["qoder.png", "qoderwork.png"])(
+    "serves the local %s icon without event authentication",
+    async (filename) => {
+      const app = createApp(appOptions());
+
+      const res = await app.request(`/assets/${filename}`);
+
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toBe("image/png");
+      expect(res.headers.get("cache-control")).toBe(
+        "public, max-age=86400",
+      );
+      expect(Buffer.from(await res.arrayBuffer())).toEqual(
+        await readFile(`assets/${filename}`),
+      );
+    },
+  );
+
   it("accepts a raw OpenCode event and sends formatted provider notification", async () => {
     const mockProvider = provider();
     const app = createApp(appOptions(mockProvider));

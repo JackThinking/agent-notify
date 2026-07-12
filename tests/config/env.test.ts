@@ -26,9 +26,40 @@ describe("config parsing", () => {
     expect(config.port).toBe(8787);
     expect(config.provider).toBe("bark");
     expect(config.language).toBe("en");
+    expect(config.publicBaseUrl).toBeUndefined();
     expect(config.logPath).toBe("./data/events.jsonl");
     expect(config.logRaw).toBe(false);
     expect("dedupeSeconds" in config).toBe(false);
+  });
+
+  it("parses an optional public base URL for locally served assets", () => {
+    const config = parseConfig({
+      AGENT_NOTIFY_TOKENS: "macbook:abc",
+      BARK_ENDPOINT: "https://api.day.app/key",
+      AGENT_NOTIFY_PUBLIC_BASE_URL: "http://192.168.31.17:8787",
+    });
+
+    expect(config.publicBaseUrl).toBe("http://192.168.31.17:8787");
+  });
+
+  it("rejects an invalid public base URL", () => {
+    expect(() =>
+      parseConfig({
+        AGENT_NOTIFY_TOKENS: "macbook:abc",
+        BARK_ENDPOINT: "https://api.day.app/key",
+        AGENT_NOTIFY_PUBLIC_BASE_URL: "not-a-url",
+      }),
+    ).toThrow();
+  });
+
+  it("documents and packages locally served icon assets", () => {
+    const envExample = readFileSync(".env.example", "utf8");
+    const compose = readFileSync("deploy/docker/docker-compose.yml", "utf8");
+    const dockerfile = readFileSync("deploy/docker/Dockerfile", "utf8");
+
+    expect(envExample).toContain("AGENT_NOTIFY_PUBLIC_BASE_URL=");
+    expect(compose).toContain("AGENT_NOTIFY_PUBLIC_BASE_URL");
+    expect(dockerfile).toContain("COPY assets ./assets");
   });
 
   it("parses notification language", () => {

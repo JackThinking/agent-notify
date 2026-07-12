@@ -14,14 +14,12 @@ describe.each([
   {
     agent: "qoder" as const,
     group: "Qoder",
-    icon:
-      "https://cdn.jsdelivr.net/gh/LetTTGACO/agent-notify@main/assets/qoder.png",
+    icon: "http://192.168.31.17:8787/assets/qoder.png",
   },
   {
     agent: "qoderwork" as const,
     group: "QoderWork",
-    icon:
-      "https://cdn.jsdelivr.net/gh/LetTTGACO/agent-notify@main/assets/qoderwork.png",
+    icon: "http://192.168.31.17:8787/assets/qoderwork.png",
   },
 ])("$group server flow", ({ agent, group, icon }) => {
   it("records the prompt and sends the completed Stop notification", async () => {
@@ -38,6 +36,7 @@ describe.each([
       logPath: `./data/${agent}-test.jsonl`,
       logRaw: false,
       language: "en",
+      publicBaseUrl: "http://192.168.31.17:8787",
       claudeCompletionMinSeconds: 0,
       codexCompletionMinSeconds: 0,
       opencodeCompletionMinSeconds: 0,

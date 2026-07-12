@@ -76,6 +76,23 @@ describe.each([
 
     expect(formatted.notification.group).toBe(group);
   });
+
+  it("uses the configured public base URL for its locally served icon", () => {
+    const formatted = formatQoderEvent(
+      {
+        agent,
+        raw: {
+          hook_event_name: "Stop",
+          session_id: `${agent}_local_icon`,
+        },
+      },
+      { publicBaseUrl: "http://192.168.31.17:8787/" },
+    );
+
+    expect(formatted.notification.icon).toBe(
+      `http://192.168.31.17:8787/assets/${agent}.png`,
+    );
+  });
 });
 
 describe("Qoder-compatible formatter validation", () => {
