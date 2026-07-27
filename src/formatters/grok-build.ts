@@ -11,8 +11,15 @@ import { prefixTitleWithProject } from "./project-title.js";
 import type { FormatterOptions } from "./claude-code.js";
 
 const MAX_BODY_LENGTH = 80;
-const GROK_BUILD_ICON_URL =
-  "https://x.ai/icon.png";
+const GROK_BUILD_ICON_CDN =
+  "https://cdn.jsdelivr.net/gh/JackThinking/agent-notify@3881953e39f1f36bbca83aa4e1dd2bef6f27cca4/assets/grok-build.png";
+
+function grokBuildIconUrl(publicBaseUrl?: string): string {
+  if (publicBaseUrl) {
+    return `${publicBaseUrl.replace(/\/+$/g, "")}/assets/grok-build.png`;
+  }
+  return GROK_BUILD_ICON_CDN;
+}
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -105,13 +112,14 @@ function sessionId(raw: UnknownRecord): string | undefined {
 
 export function formatGrokBuildEvent(
   event: IncomingAgentEvent,
-  options?: FormatterOptions,
+  options?: FormatterOptions & { publicBaseUrl?: string },
 ): FormattedAgentEvent {
   const language = languageFromOptions(options);
   const raw = requireRawRecord(event.raw);
   const sourceEvent = requireHookEvent(raw);
   const cwd = options?.cwd ?? raw.cwd;
   const title = (value: string) => prefixTitleWithProject(value, cwd);
+  const icon = grokBuildIconUrl(options?.publicBaseUrl);
 
   if (sourceEvent === "Notification") {
     const notificationType = getString(raw.notification_type);
@@ -127,7 +135,7 @@ export function formatGrokBuildEvent(
         body: notificationMessage(raw, language),
         urgency: "time_sensitive",
         group: "Grok Build",
-        icon: GROK_BUILD_ICON_URL,
+        icon,
       },
     };
   }
@@ -143,7 +151,7 @@ export function formatGrokBuildEvent(
         body: truncate(getString(raw.last_assistant_message) ?? completedBody(language)),
         urgency: "time_sensitive",
         group: "Grok Build",
-        icon: GROK_BUILD_ICON_URL,
+        icon,
       },
     };
   }
@@ -159,7 +167,7 @@ export function formatGrokBuildEvent(
         body: failureMessage(raw, language),
         urgency: "time_sensitive",
         group: "Grok Build",
-        icon: GROK_BUILD_ICON_URL,
+        icon,
       },
     };
   }
