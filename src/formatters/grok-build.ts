@@ -12,7 +12,7 @@ import type { FormatterOptions } from "./claude-code.js";
 
 const MAX_BODY_LENGTH = 80;
 const GROK_BUILD_ICON_URL =
-  "https://cdn.jsdelivr.net/gh/LetTTGACO/agent-notify@main/assets/claude-code.png";
+  "https://x.ai/icon.png";
 
 type UnknownRecord = Record<string, unknown>;
 

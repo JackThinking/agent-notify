@@ -111,7 +111,7 @@ export function createApp(options: CreateAppOptions): Hono {
     options.cooldownPolicy ??
     new CooldownPolicy({ cooldownSeconds: options.cooldownSeconds });
 
-  for (const filename of ["qoder.png", "qoderwork.png"] as const) {
+  for (const filename of ["grok-build.png", "qoder.png", "qoderwork.png"] as const) {
     app.get(`/assets/${filename}`, async (c) => {
       try {
         const contents = await readFile(
