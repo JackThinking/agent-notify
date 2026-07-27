@@ -11,6 +11,7 @@ export const incomingAgentEventSchema = z
       "opencode",
       "claude-code",
       "codex",
+      "grok-build",
       "qoder",
       "qoderwork",
     ]),

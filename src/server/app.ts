@@ -26,6 +26,10 @@ import {
   type OpenCodeSessionPolicyDecision,
 } from "./opencode-session-policy.js";
 import {
+  GrokBuildSessionPolicy,
+  type GrokBuildSessionPolicyDecision,
+} from "./grok-build-session-policy.js";
+import {
   QoderSessionPolicy,
   type QoderSessionPolicyDecision,
 } from "./qoder-session-policy.js";
@@ -39,6 +43,8 @@ export interface CreateAppOptions {
   publicBaseUrl?: string;
   claudeCompletionMinSeconds: number;
   claudeCodeSessionPolicy?: ClaudeCodeSessionPolicy;
+  grokBuildCompletionMinSeconds: number;
+  grokBuildSessionPolicy?: GrokBuildSessionPolicy;
   codexCompletionMinSeconds: number;
   codexSessionPolicy?: CodexSessionPolicy;
   opencodeCompletionMinSeconds: number;
@@ -73,6 +79,11 @@ export function createApp(options: CreateAppOptions): Hono {
     options.claudeCodeSessionPolicy ??
     new ClaudeCodeSessionPolicy({
       completionMinSeconds: options.claudeCompletionMinSeconds,
+    });
+  const grokBuildSessionPolicy =
+    options.grokBuildSessionPolicy ??
+    new GrokBuildSessionPolicy({
+      completionMinSeconds: options.grokBuildCompletionMinSeconds,
     });
   const codexSessionPolicy =
     options.codexSessionPolicy ??
@@ -132,6 +143,32 @@ export function createApp(options: CreateAppOptions): Hono {
     tokenName: string,
     incomingAgent: "claude-code",
     decision: Exclude<ClaudeCodeSessionPolicyDecision, { action: "continue" }>,
+  ): Promise<void> {
+    trace("suppressed", {
+      receivedAt,
+      tokenName,
+      agent: incomingAgent,
+      sourceEvent: decision.sourceEvent,
+      sessionId: decision.sessionId,
+      reason: decision.reason,
+    });
+    await safeLog({
+      receivedAt,
+      status: "suppressed",
+      tokenName,
+      agent: incomingAgent,
+      kind: "state",
+      sessionId: decision.sessionId,
+      sourceEvent: decision.sourceEvent,
+      reason: decision.reason,
+    });
+  }
+
+  async function logSuppressedGrokBuildEvent(
+    receivedAt: string,
+    tokenName: string,
+    incomingAgent: "grok-build",
+    decision: Exclude<GrokBuildSessionPolicyDecision, { action: "continue" }>,
   ): Promise<void> {
     trace("suppressed", {
       receivedAt,
@@ -320,6 +357,21 @@ export function createApp(options: CreateAppOptions): Hono {
       return c.json({ ok: true, notified: false });
     }
 
+    const grokBuildPolicyDecision = grokBuildSessionPolicy.apply(
+      incoming,
+      auth.tokenName!,
+    );
+
+    if (grokBuildPolicyDecision.action === "suppress") {
+      await logSuppressedGrokBuildEvent(
+        receivedAt,
+        auth.tokenName!,
+        "grok-build",
+        grokBuildPolicyDecision,
+      );
+      return c.json({ ok: true, notified: false });
+    }
+
     const codexPolicyDecision = codexSessionPolicy.apply(
       incoming,
       auth.tokenName!,
@@ -383,13 +435,15 @@ export function createApp(options: CreateAppOptions): Hono {
     const matchingDecision =
       incoming.agent === "claude-code"
         ? policyDecision
-        : incoming.agent === "codex"
-          ? codexPolicyDecision
-          : incoming.agent === "opencode"
-            ? opencodePolicyDecision
-            : incoming.agent === "qoder"
-              ? qoderPolicyDecision
-              : qoderworkPolicyDecision;
+        : incoming.agent === "grok-build"
+          ? grokBuildPolicyDecision
+          : incoming.agent === "codex"
+            ? codexPolicyDecision
+            : incoming.agent === "opencode"
+              ? opencodePolicyDecision
+              : incoming.agent === "qoder"
+                ? qoderPolicyDecision
+                : qoderworkPolicyDecision;
 
     let formatted;
     try {

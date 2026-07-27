@@ -47,6 +47,7 @@ interface BaseAppConfig {
   logPath: string;
   logRaw: boolean;
   claudeCompletionMinSeconds: number;
+  grokBuildCompletionMinSeconds: number;
   codexCompletionMinSeconds: number;
   opencodeCompletionMinSeconds: number;
   qoderCompletionMinSeconds: number;
@@ -124,6 +125,10 @@ const envSchema = z
       .number()
       .nonnegative()
       .default(120),
+    AGENT_NOTIFY_GROK_BUILD_COMPLETION_MIN_SECONDS: z.coerce
+      .number()
+      .nonnegative()
+      .default(10),
     AGENT_NOTIFY_CODEX_COMPLETION_MIN_SECONDS: z.coerce
       .number()
       .nonnegative()
@@ -177,6 +182,8 @@ export function parseConfig(env: NodeJS.ProcessEnv): AppConfig {
       parsed.AGENT_NOTIFY_LOG_RAW === "1",
     claudeCompletionMinSeconds:
       parsed.AGENT_NOTIFY_CLAUDE_COMPLETION_MIN_SECONDS,
+    grokBuildCompletionMinSeconds:
+      parsed.AGENT_NOTIFY_GROK_BUILD_COMPLETION_MIN_SECONDS,
     codexCompletionMinSeconds:
       parsed.AGENT_NOTIFY_CODEX_COMPLETION_MIN_SECONDS,
     opencodeCompletionMinSeconds:

@@ -18,6 +18,7 @@ const app = createApp({
   language: config.language,
   publicBaseUrl: config.publicBaseUrl,
   claudeCompletionMinSeconds: config.claudeCompletionMinSeconds,
+  grokBuildCompletionMinSeconds: config.grokBuildCompletionMinSeconds,
   codexCompletionMinSeconds: config.codexCompletionMinSeconds,
   opencodeCompletionMinSeconds: config.opencodeCompletionMinSeconds,
   qoderCompletionMinSeconds: config.qoderCompletionMinSeconds,

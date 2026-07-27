@@ -5,6 +5,7 @@ import {
   type FormatterOptions,
 } from "./claude-code.js";
 import { formatCodexEvent } from "./codex.js";
+import { formatGrokBuildEvent } from "./grok-build.js";
 import { formatOpenCodeEvent } from "./opencode.js";
 import { formatQoderEvent } from "./qoder.js";
 
@@ -14,6 +15,9 @@ export function formatIncomingEvent(
 ): FormattedAgentEvent {
   if (event.agent === "claude-code") {
     return formatClaudeCodeEvent(event, options);
+  }
+  if (event.agent === "grok-build") {
+    return formatGrokBuildEvent(event, options);
   }
   if (event.agent === "codex") {
     return formatCodexEvent(event, options);

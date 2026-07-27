@@ -144,7 +144,7 @@ export function formatClaudeCodeEvent(
       sessionId: sessionId(raw),
       notification: {
         title: title(completedTitle(language)),
-        body: completedBody(language),
+        body: truncate(getString(raw.last_assistant_message) ?? completedBody(language)),
         urgency: "time_sensitive",
         group: "Claude Code",
         icon: CLAUDE_CODE_ICON_URL,
