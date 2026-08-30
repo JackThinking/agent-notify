@@ -99,7 +99,7 @@ AgentNotify 把事件格式化后，通过 provider 推到你的设备。当前�
 - 官方服务 endpoint 形如 `https://api.day.app/你的设备Key`。
 - 也可以自建 Bark 服务，填自建 endpoint。
 - AgentNotify 会把 `time_sensitive` 的通知标记为 Bark 的 `timeSensitive` 级别，避免被专注模式静音；并带上副标题、分组、图标和声音字段。
-- Claude Code、Codex、Qoder 与 QoderWork 使用各自独立的品牌图标；Qoder 是黑底绿色标识，QoderWork 是白底绿色卡通标识，便于在锁屏和 Apple Watch 上快速区分任务来源。
+- Claude Code、Codex、Qoder 与 QoderWork 使用各自独立的图标；Qoder 使用黄色小鸭图标，QoderWork 使用白底绿色卡通标识，便于在锁屏和 Apple Watch 上快速区分任务来源。
 - Qoder 与 QoderWork 默认和 Claude Code、Codex 一样使用公网 HTTPS CDN 图标；地址固定到包含图片的 Git 提交，避免分支漂移或资源 404。不要把 Bark 的 `AGENT_NOTIFY_PUBLIC_BASE_URL` 配成 `192.168.x.x` 等局域网 HTTP 地址：AgentNotify 服务端虽然可访问，但 Bark 的 iPhone 通知扩展可能无法下载图标。
 
 Bark 只能推到苹果设备。如果你用 Android、Windows、Linux 或想在桌面收通知，选下面的 ntfy。

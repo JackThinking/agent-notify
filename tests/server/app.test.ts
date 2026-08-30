@@ -22,6 +22,7 @@ function appOptions(mockProvider = provider()) {
     logRaw: false,
     language: "en" as const,
     claudeCompletionMinSeconds: 0,
+    grokBuildCompletionMinSeconds: 0,
     codexCompletionMinSeconds: 0,
     opencodeCompletionMinSeconds: 0,
     qoderCompletionMinSeconds: 10,

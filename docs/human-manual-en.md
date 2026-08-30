@@ -99,7 +99,7 @@ After formatting an event, AgentNotify pushes it through a provider to your devi
 - The official endpoint looks like `https://api.day.app/your-device-key`.
 - You can also self-host Bark and use your own endpoint.
 - AgentNotify marks `time_sensitive` notifications with Bark's `timeSensitive` level so they bypass Focus mode, and includes subtitle, group, icon, and sound fields.
-- Claude Code, Codex, Qoder, and QoderWork use separate brand icons. Qoder uses the black-background green mark, while QoderWork uses the white-background green character, making the source easy to recognize on the lock screen and Apple Watch.
+- Claude Code, Codex, Qoder, and QoderWork use separate icons. Qoder uses a yellow duck icon, while QoderWork uses the white-background green character, making the source easy to recognize on the lock screen and Apple Watch.
 - Qoder and QoderWork now use public HTTPS CDN icons by default, matching Claude Code and Codex. Each URL is pinned to the Git commit that contains the image, avoiding branch drift and missing assets. Do not set Bark's `AGENT_NOTIFY_PUBLIC_BASE_URL` to a LAN HTTP address such as `192.168.x.x`: the AgentNotify server may be reachable while Bark's iPhone notification extension still cannot download the icon.
 
 Bark only reaches Apple devices. If you use Android, Windows, Linux, or want desktop notifications, choose ntfy below.

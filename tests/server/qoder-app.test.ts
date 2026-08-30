@@ -15,7 +15,7 @@ describe.each([
     agent: "qoder" as const,
     group: "Qoder",
     icon:
-      "https://cdn.jsdelivr.net/gh/JackThinking/agent-notify@23cc972749920a7baeb086563c4283cabad53d0b/assets/qoder.png",
+      "https://cdn.jsdelivr.net/gh/JackThinking/agent-notify@c662ee44e667c9aed186275516e8248b7db1a38a/assets/qoder.png",
   },
   {
     agent: "qoderwork" as const,
@@ -39,6 +39,7 @@ describe.each([
       logRaw: false,
       language: "en",
       claudeCompletionMinSeconds: 0,
+      grokBuildCompletionMinSeconds: 0,
       codexCompletionMinSeconds: 0,
       opencodeCompletionMinSeconds: 0,
       qoderCompletionMinSeconds: 10,
